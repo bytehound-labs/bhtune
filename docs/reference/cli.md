@@ -45,7 +45,7 @@ Headless MRFT auto-tuner
 
 * `check` — Validate tune inputs and live readings without starting a tune or writing to the loop
 * `tune` — Run an MRFT tune against a real OPC DA loop or the in-process simulator
-* `simulate` — Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator
+* `simulate` — Run a zero-configuration demo MRFT tune against the built-in process simulator
 * `template` — Inspect and manage DCS/PLC templates
 * `history` — Inspect past tune runs
 * `restore-loop` — Restore the recorded pre-tune loop values after an explicitly recoverable orphan
@@ -93,16 +93,29 @@ Validate tune inputs and live readings without starting a tune or writing to the
   - `opcda`:
     A real OPC DA server, reached through an opcda-bridge gateway
   - `simulator`:
-    The in-process FOPDT simulator — no external dependency at all
+    The in-process physical simulator — no external dependency at all
 
 * `--bridge-host <BRIDGE_HOST>` — opcda-bridge gateway address. bhtune connects to the bridge gateway rather than a DCOM host directly — see AGENTS.md's OPC DA integration notes. Only meaningful with `--driver opcda` (default: `crate::config::DEFAULT_BRIDGE_HOST`, overridable via the `BHTUNE_BRIDGE_HOST` env var or the config file's `bridge_host` key)
 * `--server <SERVER>` — OPC DA server ProgID (legacy: `-s`/`--opcServerID`). Required with `--driver opcda`
+* `--sim-model <SIM_MODEL>` — Physical model used by the simulator (`--driver simulator` only)
+
+  Default value: `fopdt`
+
+  Possible values:
+  - `fopdt`:
+    First-order-plus-dead-time
+  - `sopdt`:
+    Two first-order lags in series plus dead time
+  - `integrating-sopdt`:
+    An integrator and first-order lag plus dead time
+
 * `--sim-gain <SIM_GAIN>` — Simulator process gain (`--driver simulator` only)
 
   Default value: `1`
 * `--sim-tau <SIM_TAU>` — Simulator process time constant, in seconds (`--driver simulator` only)
 
   Default value: `2`
+* `--sim-tau2 <SIM_TAU2>` — Secondary time constant for `--sim-model sopdt`, in seconds
 * `--sim-dead-time <SIM_DEAD_TIME>` — Simulator dead time, in seconds (`--driver simulator` only)
 
   Default value: `5`
@@ -174,16 +187,29 @@ Run an MRFT tune against a real OPC DA loop or the in-process simulator
   - `opcda`:
     A real OPC DA server, reached through an opcda-bridge gateway
   - `simulator`:
-    The in-process FOPDT simulator — no external dependency at all
+    The in-process physical simulator — no external dependency at all
 
 * `--bridge-host <BRIDGE_HOST>` — opcda-bridge gateway address. bhtune connects to the bridge gateway rather than a DCOM host directly — see AGENTS.md's OPC DA integration notes. Only meaningful with `--driver opcda` (default: `crate::config::DEFAULT_BRIDGE_HOST`, overridable via the `BHTUNE_BRIDGE_HOST` env var or the config file's `bridge_host` key)
 * `--server <SERVER>` — OPC DA server ProgID (legacy: `-s`/`--opcServerID`). Required with `--driver opcda`
+* `--sim-model <SIM_MODEL>` — Physical model used by the simulator (`--driver simulator` only)
+
+  Default value: `fopdt`
+
+  Possible values:
+  - `fopdt`:
+    First-order-plus-dead-time
+  - `sopdt`:
+    Two first-order lags in series plus dead time
+  - `integrating-sopdt`:
+    An integrator and first-order lag plus dead time
+
 * `--sim-gain <SIM_GAIN>` — Simulator process gain (`--driver simulator` only)
 
   Default value: `1`
 * `--sim-tau <SIM_TAU>` — Simulator process time constant, in seconds (`--driver simulator` only)
 
   Default value: `2`
+* `--sim-tau2 <SIM_TAU2>` — Secondary time constant for `--sim-model sopdt`, in seconds
 * `--sim-dead-time <SIM_DEAD_TIME>` — Simulator dead time, in seconds (`--driver simulator` only)
 
   Default value: `5`
@@ -228,7 +254,7 @@ Run an MRFT tune against a real OPC DA loop or the in-process simulator
 
 ## `bhtune simulate`
 
-Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator
+Run a zero-configuration demo MRFT tune against the built-in process simulator
 
 **Usage:** `bhtune simulate [OPTIONS]`
 
@@ -264,6 +290,19 @@ Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator
 * `--sim-tau <SIM_TAU>`
 
   Default value: `2`
+* `--sim-model <SIM_MODEL>`
+
+  Default value: `fopdt`
+
+  Possible values:
+  - `fopdt`:
+    First-order-plus-dead-time
+  - `sopdt`:
+    Two first-order lags in series plus dead time
+  - `integrating-sopdt`:
+    An integrator and first-order lag plus dead time
+
+* `--sim-tau2 <SIM_TAU2>`
 * `--sim-dead-time <SIM_DEAD_TIME>`
 
   Default value: `5`
@@ -281,7 +320,7 @@ Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator
   Default value: `50`
 * `--notes <NOTES>` — Operator notes to attach to this run. See [`TuneArgs::notes`]
 * `--yes` — See `TuneArgs::yes`
-* `--write-pid <WRITE_PID>` — See `TuneArgs::write_pid`. Note the built-in FOPDT simulator has no PID constant tags at all (see `build_loop_tags`), so write-back is always skipped for `simulate` regardless of this flag -- it's accepted here purely so `simulate`'s flag surface stays a strict defaulted subset of `tune`'s, matching every other field
+* `--write-pid <WRITE_PID>` — See `TuneArgs::write_pid`. Note the built-in process simulator has no PID constant tags at all (see `build_loop_tags`), so write-back is always skipped for `simulate` regardless of this flag -- it's accepted here purely so `simulate`'s flag surface stays a strict defaulted subset of `tune`'s, matching every other field
 
   Possible values: `aggressive`, `moderate`, `sluggish`
 

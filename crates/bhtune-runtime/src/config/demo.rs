@@ -3,6 +3,9 @@
 use serde::{Deserialize, Serialize};
 use std::net::IpAddr;
 
+use bhtune_core::ProcessType;
+use bhtune_driver::SimulatorModel;
+
 use super::model::BhtuneConfig;
 
 /// Fixed lifetime of an anonymous public Demo visitor session.
@@ -98,6 +101,12 @@ pub const DEMO_SIM_TAU_MIN: f32 = 0.05;
 /// Maximum simulator time constant accepted by the public Demo.
 pub const DEMO_SIM_TAU_MAX: f32 = 5.0;
 
+/// Minimum secondary simulator time constant accepted by the public Demo.
+pub const DEMO_SIM_TAU2_MIN: f32 = 0.05;
+
+/// Maximum secondary simulator time constant accepted by the public Demo.
+pub const DEMO_SIM_TAU2_MAX: f32 = 5.0;
+
 /// Minimum simulator dead time accepted by the public Demo.
 pub const DEMO_SIM_DEAD_TIME_MIN: f32 = 0.0;
 
@@ -169,6 +178,92 @@ pub const DEMO_SIM_INITIAL_VALUE_DEFAULT: f32 = 50.0;
 
 /// Name of the host-only anonymous Demo session cookie.
 pub const DEMO_COOKIE_NAME: &str = "__Host-bhtune_demo_session";
+
+/// Bounded per-process simulator settings exposed by Demo mode.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DemoProcessPreset {
+    pub model: SimulatorModel,
+    pub gain: f32,
+    pub tau: f32,
+    pub tau2: Option<f32>,
+    pub dead_time: f32,
+    pub cycles_skip: u32,
+    pub cycles_count: u32,
+    pub noise_protection_secs: u32,
+}
+
+const DEMO_PROCESS_PRESETS: [DemoProcessPreset; 6] = [
+    DemoProcessPreset {
+        model: SimulatorModel::Fopdt,
+        gain: 1.0,
+        tau: 0.5,
+        tau2: None,
+        dead_time: 1.0,
+        cycles_skip: 1,
+        cycles_count: 2,
+        noise_protection_secs: 0,
+    },
+    DemoProcessPreset {
+        model: SimulatorModel::Fopdt,
+        gain: 1.5,
+        tau: 0.8,
+        tau2: None,
+        dead_time: 0.6,
+        cycles_skip: 1,
+        cycles_count: 2,
+        noise_protection_secs: 0,
+    },
+    DemoProcessPreset {
+        model: SimulatorModel::IntegratingSopdt,
+        gain: 0.8,
+        tau: 0.4,
+        tau2: None,
+        dead_time: 0.3,
+        cycles_skip: 1,
+        cycles_count: 1,
+        noise_protection_secs: 0,
+    },
+    DemoProcessPreset {
+        model: SimulatorModel::IntegratingSopdt,
+        gain: 0.5,
+        tau: 0.6,
+        tau2: None,
+        dead_time: 0.4,
+        cycles_skip: 1,
+        cycles_count: 1,
+        noise_protection_secs: 0,
+    },
+    DemoProcessPreset {
+        model: SimulatorModel::Sopdt,
+        gain: 1.0,
+        tau: 1.0,
+        tau2: Some(0.5),
+        dead_time: 0.6,
+        cycles_skip: 1,
+        cycles_count: 1,
+        noise_protection_secs: 0,
+    },
+    DemoProcessPreset {
+        model: SimulatorModel::Sopdt,
+        gain: 1.2,
+        tau: 1.2,
+        tau2: Some(0.8),
+        dead_time: 0.8,
+        cycles_skip: 1,
+        cycles_count: 1,
+        noise_protection_secs: 0,
+    },
+];
+
+/// Returns the authoritative bounded simulator preset for one MRFT process category.
+pub fn demo_process_preset(process_type: ProcessType) -> DemoProcessPreset {
+    DEMO_PROCESS_PRESETS[process_type as usize]
+}
+
+/// Returns every Demo process preset in `ProcessType::ALL` order.
+pub fn demo_process_presets() -> &'static [DemoProcessPreset; 6] {
+    &DEMO_PROCESS_PRESETS
+}
 
 /// Runtime server exposure mode. Full mode preserves the normal live-plant API; Demo mode
 /// is an explicitly restricted, simulator-only surface intended for public demonstrations.
@@ -633,6 +728,31 @@ pub fn validate_demo_trusted_proxy(trusted_proxy: Option<&str>) -> Result<(), St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn demo_process_presets_cover_every_process_and_stay_within_limits() {
+        assert_eq!(demo_process_presets().len(), ProcessType::ALL.len());
+        for process_type in ProcessType::ALL {
+            let preset = demo_process_preset(process_type);
+            assert!((DEMO_SIM_GAIN_MIN..=DEMO_SIM_GAIN_MAX).contains(&preset.gain));
+            assert!((DEMO_SIM_TAU_MIN..=DEMO_SIM_TAU_MAX).contains(&preset.tau));
+            assert!((DEMO_SIM_DEAD_TIME_MIN..=DEMO_SIM_DEAD_TIME_MAX).contains(&preset.dead_time));
+            assert!((DEMO_CYCLES_SKIP_MIN..=DEMO_CYCLES_SKIP_MAX).contains(&preset.cycles_skip));
+            assert!((DEMO_CYCLES_COUNT_MIN..=DEMO_CYCLES_COUNT_MAX).contains(&preset.cycles_count));
+            assert!(
+                (DEMO_NOISE_PROTECTION_SECS_MIN..=DEMO_NOISE_PROTECTION_SECS_MAX)
+                    .contains(&preset.noise_protection_secs)
+            );
+            if preset.model == SimulatorModel::Sopdt {
+                assert!(preset.tau2.is_some_and(|tau2| {
+                    (DEMO_SIM_TAU2_MIN..=DEMO_SIM_TAU2_MAX).contains(&tau2)
+                }));
+            } else {
+                assert_eq!(preset.tau2, None);
+            }
+        }
+    }
+
     #[test]
     fn demo_policy_defaults_are_valid_and_safe() {
         let policy = resolve_demo_policy(&DemoPolicyConfig::default()).unwrap();

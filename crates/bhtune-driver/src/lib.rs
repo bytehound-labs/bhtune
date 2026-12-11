@@ -10,7 +10,7 @@
 //!   and [`list_opcda_servers`], standalone pre-connection functions for gateway diagnostics,
 //!   gateway protocol compatibility checks, and OPC DA server discovery (see those functions'
 //!   doc comments for why they aren't `Driver`/`OpcDaDriver` methods).
-//! - [`simulator`]: an in-process FOPDT (first-order-plus-dead-time) process model
+//! - [`simulator`]: in-process FOPDT, SOPDT, and integrating second-order process models
 //!   ([`SimulatorDriver`]), used for fully automated E2E tests on CI (no Windows, no
 //!   Kepware, no external process) and as a demo mode. Also home to [`VirtualPid`], a
 //!   standalone PID controller for closed-loop validation/demos.
@@ -60,7 +60,10 @@ pub use opcda::{
 };
 pub use readonly::ReadOnlyDriver;
 pub use replay::{RecordedWrite, ReplayDriver, ReplaySample, ReplayTraceExhausted};
-pub use simulator::{FopdtConfig, FopdtProcess, SimulatorDriver, VirtualPid, VirtualPidConfig};
+pub use simulator::{
+    FopdtConfig, FopdtProcess, SimulatorDriver, SimulatorModel, SimulatorProcess,
+    SimulatorProcessConfig, VirtualPid, VirtualPidConfig,
+};
 pub use types::{
     BrowseBreadcrumb, BrowseNode, BrowseNodeKind, BrowsePage, BrowsePageRequest, BrowseSource,
     DriverCapabilities, IndexSchedulerDiagnostics, IndexedSearchMatch, IndexedSearchProgress,

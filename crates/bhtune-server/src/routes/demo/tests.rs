@@ -14,7 +14,7 @@ use bhtune_runtime::config::{
     DEMO_RELAY_AMP_MAX, DEMO_RELAY_AMP_MIN, DEMO_SIM_DEAD_TIME_DEFAULT, DEMO_SIM_GAIN_DEFAULT,
     DEMO_SIM_GAIN_MAX, DEMO_SIM_GAIN_MIN, DEMO_SIM_INITIAL_VALUE_DEFAULT, DEMO_SIM_NOISE_DEFAULT,
     DEMO_SIM_SEED_DEFAULT, DEMO_SIM_SEED_MAX, DEMO_SIM_TAU_DEFAULT, DEMO_TAG_NAME,
-    DEMO_TEMPLATE_NAME, DemoPolicy, ServerMode,
+    DEMO_TEMPLATE_NAME, DemoPolicy, ServerMode, demo_process_preset,
 };
 use std::net::SocketAddr;
 use tower::ServiceExt;
@@ -416,6 +416,62 @@ fn every_process_type_uses_authoritative_controller_compatibility() {
             );
         }
     }
+}
+
+#[test]
+fn demo_defaults_select_the_model_preset_for_each_process_type() {
+    for process_type in ProcessType::ALL {
+        let mut value = valid_request(process_type, ControllerType::Pi);
+        let object = value.as_object_mut().unwrap();
+        object.remove("cycles_skip");
+        object.remove("cycles_count");
+        object.remove("noise_protection_secs");
+        let request = parse_demo_request(value).unwrap();
+        let preset = demo_process_preset(process_type);
+        assert_eq!(
+            bhtune_driver::SimulatorModel::from(request.sim_model),
+            preset.model
+        );
+        assert_eq!(request.sim_tau2, preset.tau2);
+        assert_eq!(request.cycles_skip, Some(preset.cycles_skip));
+        assert_eq!(request.cycles_count, Some(preset.cycles_count));
+    }
+}
+
+#[test]
+fn demo_rejects_a_model_mismatched_with_process_type() {
+    let mut request = valid_request(ProcessType::Flow, ControllerType::Pi);
+    request["sim_model"] = serde_json::json!("sopdt");
+    request["sim_tau2"] = serde_json::json!(0.5);
+    let error = parse_demo_request(request).unwrap_err();
+    assert!(matches!(error, ApiError::BadRequest(_)));
+}
+
+#[test]
+fn demo_rejects_missing_sopdt_tau2_and_tau2_on_fopdt() {
+    let mut sopdt = valid_request(ProcessType::TemperatureMixing, ControllerType::Pi);
+    sopdt["sim_model"] = serde_json::json!("sopdt");
+    sopdt["sim_tau2"] = serde_json::Value::Null;
+    assert!(matches!(
+        parse_demo_request(sopdt),
+        Err(ApiError::BadRequest(_))
+    ));
+
+    let mut fopdt = valid_request(ProcessType::Flow, ControllerType::Pi);
+    fopdt["sim_model"] = serde_json::json!("fopdt");
+    fopdt["sim_tau2"] = serde_json::json!(0.5);
+    assert!(matches!(
+        parse_demo_request(fopdt),
+        Err(ApiError::BadRequest(_))
+    ));
+
+    let mut out_of_range = valid_request(ProcessType::TemperatureMixing, ControllerType::Pi);
+    out_of_range["sim_model"] = serde_json::json!("sopdt");
+    out_of_range["sim_tau2"] = serde_json::json!(0.01);
+    assert!(matches!(
+        parse_demo_request(out_of_range),
+        Err(ApiError::BadRequest(_))
+    ));
 }
 
 #[test]

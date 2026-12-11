@@ -359,6 +359,50 @@ test.describe("New Tune draft persistence", () => {
     ).toHaveValue("FIC101.PY");
   });
 
+  test("preserves customized simulator parameters across driver switches", async ({
+    page,
+  }) => {
+    await page.goto("/runs/new");
+    await waitForDraftHydration(page);
+    await page.getByLabel("Process gain").fill("2.75");
+    await page.getByLabel("Time constant τ (s)").fill("1.25");
+    await page.getByLabel("Dead time (s)").fill("0.4");
+
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("simulator");
+
+    await expect(page.getByLabel("Process gain")).toHaveValue("2.75");
+    await expect(page.getByLabel("Time constant τ (s)")).toHaveValue("1.25");
+    await expect(page.getByLabel("Dead time (s)")).toHaveValue("0.4");
+  });
+
+  test("refreshes hidden simulator presets when process type changes on OPC DA", async ({
+    page,
+  }) => {
+    await page.goto("/runs/new");
+    await waitForDraftHydration(page);
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await page
+      .getByRole("combobox", { name: "Process type", exact: true })
+      .selectOption("level");
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("simulator");
+
+    await expect(page.getByLabel("Velocity gain Kᵥ")).toHaveValue("0.2");
+    await expect(page.getByLabel("Lag time constant τ (s)")).toHaveValue("3");
+    await expect(page.getByLabel("Dead time (s)")).toHaveValue("2");
+    await expect(page.getByTestId("simulator-model-info")).toContainText(
+      "integrating second-order-plus-dead-time",
+    );
+  });
+
   test("persists Duplicate this run through a browser reload", async ({
     page,
     request,

@@ -21,6 +21,7 @@ import {
 export type TuneDriver = components["schemas"]["TuneDriver"];
 export type ProcessType = components["schemas"]["ProcessType"];
 export type ControllerType = components["schemas"]["ControllerType"];
+type SimulatorModel = components["schemas"]["SimulatorModel"];
 export type ResponseLevel = components["schemas"]["ResponseLevel"];
 export type TagOverrides = components["schemas"]["TagOverrides"];
 export type TemplateResponse = components["schemas"]["TemplateResponse"];
@@ -40,8 +41,10 @@ export type DemoStartRunRequest = Pick<
   | "pv_range_low"
   | "mv_range_high"
   | "mv_range_low"
+  | "sim_model"
   | "sim_gain"
   | "sim_tau"
+  | "sim_tau2"
   | "sim_dead_time"
   | "sim_noise"
   | "sim_seed"
@@ -70,6 +73,11 @@ export type ProcessDefaults = {
   readonly cyclesCount: number;
   readonly noiseProtectionSecs: number;
 };
+
+export type SimulatorProcessPreset = Pick<
+  components["schemas"]["DemoProcessPreset"],
+  "sim_model" | "sim_gain" | "sim_tau" | "sim_tau2" | "sim_dead_time"
+>;
 
 /** Mirrors the authoritative defaults from `bhtune_core::ProcessType`. */
 const PROCESS_DEFAULTS = {
@@ -101,13 +109,78 @@ export const TEMPERATURE_PROCESS_TYPES = new Set<ProcessType>([
 
 export function demoProcessDefaultsFor(
   capabilities: SimulatorCapabilities,
-  _processType: ProcessType,
+  processType: ProcessType,
 ): ProcessDefaults {
+  const preset = demoSimulatorPresetFor(capabilities, processType);
   return {
-    cyclesSkip: capabilities.defaults.cycles_skip,
-    cyclesCount: capabilities.defaults.cycles_count,
-    noiseProtectionSecs: capabilities.defaults.noise_protection_secs,
+    cyclesSkip: preset.cycles_skip,
+    cyclesCount: preset.cycles_count,
+    noiseProtectionSecs: preset.noise_protection_secs,
   };
+}
+
+export function demoSimulatorPresetFor(
+  capabilities: SimulatorCapabilities,
+  processType: ProcessType,
+): components["schemas"]["DemoProcessPreset"] {
+  const preset = capabilities.process_presets.find(
+    (candidate) => candidate.process_type === processType,
+  );
+  if (!preset) {
+    throw new Error(`The server did not provide a preset for ${processType}.`);
+  }
+  return preset;
+}
+
+const FULL_SIMULATOR_PRESETS: Record<ProcessType, SimulatorProcessPreset> = {
+  flow: {
+    sim_model: "fopdt",
+    sim_gain: 1,
+    sim_tau: 2,
+    sim_tau2: null,
+    sim_dead_time: 5,
+  },
+  pressure_line: {
+    sim_model: "fopdt",
+    sim_gain: 1.5,
+    sim_tau: 3,
+    sim_tau2: null,
+    sim_dead_time: 2.5,
+  },
+  pressure_vessel: {
+    sim_model: "integrating_sopdt",
+    sim_gain: 0.25,
+    sim_tau: 2,
+    sim_tau2: null,
+    sim_dead_time: 1.5,
+  },
+  level: {
+    sim_model: "integrating_sopdt",
+    sim_gain: 0.2,
+    sim_tau: 3,
+    sim_tau2: null,
+    sim_dead_time: 2,
+  },
+  temperature_mixing: {
+    sim_model: "sopdt",
+    sim_gain: 1,
+    sim_tau: 4,
+    sim_tau2: 2,
+    sim_dead_time: 3,
+  },
+  temperature_heat_exchange: {
+    sim_model: "sopdt",
+    sim_gain: 1.2,
+    sim_tau: 5,
+    sim_tau2: 3,
+    sim_dead_time: 4,
+  },
+};
+
+export function fullSimulatorPresetFor(
+  processType: ProcessType,
+): SimulatorProcessPreset {
+  return FULL_SIMULATOR_PRESETS[processType];
 }
 
 export function demoControllerTypesFor(
@@ -210,8 +283,10 @@ export type FormState = {
   simPvRangeLow: NumOrBlank;
   simMvRangeHigh: NumOrBlank;
   simMvRangeLow: NumOrBlank;
+  simModel: SimulatorModel;
   simGain: NumOrBlank;
   simTau: NumOrBlank;
+  simTau2: NumOrBlank;
   simDeadTime: NumOrBlank;
   simNoise: NumOrBlank;
   simSeed: NumOrBlank;
@@ -249,8 +324,10 @@ export const initialForm: FormState = {
   simPvRangeLow: 0,
   simMvRangeHigh: 100,
   simMvRangeLow: 0,
+  simModel: "fopdt",
   simGain: 1,
   simTau: 2,
+  simTau2: "",
   simDeadTime: 5,
   simNoise: 0,
   simSeed: 0,
@@ -278,6 +355,7 @@ export function formFromDemoCapabilities(
       "The server did not provide a complete Demo process/controller contract.",
     );
   }
+  const simulatorPreset = demoSimulatorPresetFor(capabilities, processType);
 
   return {
     ...initialForm,
@@ -293,9 +371,11 @@ export function formFromDemoCapabilities(
     simPvRangeLow: capabilities.defaults.pv_range.min,
     simMvRangeHigh: capabilities.defaults.mv_range.max,
     simMvRangeLow: capabilities.defaults.mv_range.min,
-    simGain: capabilities.defaults.sim_gain,
-    simTau: capabilities.defaults.sim_tau,
-    simDeadTime: capabilities.defaults.sim_dead_time,
+    simModel: simulatorPreset.sim_model,
+    simGain: simulatorPreset.sim_gain,
+    simTau: simulatorPreset.sim_tau,
+    simTau2: simulatorPreset.sim_tau2 ?? "",
+    simDeadTime: simulatorPreset.sim_dead_time,
     simNoise: capabilities.defaults.sim_noise,
     simSeed: capabilities.defaults.sim_seed,
     simInitialPv: capabilities.defaults.sim_initial_pv,
@@ -427,6 +507,7 @@ function formFromDemoInput(
     controllerTypes.includes(source.controller_type as ControllerType)
       ? (source.controller_type as ControllerType)
       : demoDefaultControllerTypeFor(capabilities, processType);
+  const simulatorPreset = demoSimulatorPresetFor(capabilities, processType);
   const endpointBounds = capabilities.limits.range_endpoint;
   const spanBounds = capabilities.limits.range_span;
   const pvRange = demoRange(
@@ -455,7 +536,7 @@ function formFromDemoInput(
     source,
     "sim_gain",
     capabilities.limits.sim_gain,
-    capabilities.defaults.sim_gain,
+    simulatorPreset.sim_gain,
   );
   const simNoise = Math.min(
     demoNumber(
@@ -494,19 +575,19 @@ function formFromDemoInput(
       source,
       "cycles_skip",
       capabilities.limits.cycles_skip,
-      capabilities.defaults.cycles_skip,
+      processDefaults.cyclesSkip,
     ),
     cyclesCount: demoInteger(
       source,
       "cycles_count",
       capabilities.limits.cycles_count,
-      capabilities.defaults.cycles_count,
+      processDefaults.cyclesCount,
     ),
     noiseProtectionSecs: demoInteger(
       source,
       "noise_protection_secs",
       capabilities.limits.noise_protection_secs,
-      capabilities.defaults.noise_protection_secs,
+      processDefaults.noiseProtectionSecs,
     ),
     simDirection: direction,
     simPvRangeLow: pvRange.min,
@@ -514,17 +595,26 @@ function formFromDemoInput(
     simMvRangeLow: mvRange.min,
     simMvRangeHigh: mvRange.max,
     simGain,
+    simModel: simulatorPreset.sim_model,
     simTau: demoNumber(
       source,
       "sim_tau",
       capabilities.limits.sim_tau,
-      capabilities.defaults.sim_tau,
+      simulatorPreset.sim_tau,
     ),
+    simTau2: simulatorPreset.sim_tau2
+      ? demoNumber(
+          source,
+          "sim_tau2",
+          capabilities.limits.sim_tau2,
+          simulatorPreset.sim_tau2,
+        )
+      : "",
     simDeadTime: demoNumber(
       source,
       "sim_dead_time",
       capabilities.limits.sim_dead_time,
-      capabilities.defaults.sim_dead_time,
+      simulatorPreset.sim_dead_time,
     ),
     simNoise,
     simSeed: demoInteger(
@@ -587,6 +677,7 @@ export function formFromDemoDraft(
       ),
       sim_gain: simulatorScalarValue("sim_gain"),
       sim_tau: simulatorScalarValue("sim_tau"),
+      sim_tau2: simulatorScalarValue("sim_tau2"),
       sim_dead_time: simulatorScalarValue("sim_dead_time"),
       sim_noise: simulatorScalarValue("sim_noise"),
       sim_seed: simulatorScalarValue("sim_seed"),

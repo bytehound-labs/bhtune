@@ -9,7 +9,7 @@ Terms used by BHTune's tuning workflow, OPC DA integration, and run history.
 | Term | Definition |
 | --- | --- |
 | **DA2 / DA3** | OPC Data Access 2 and OPC Data Access 3 browse sources reported by the gateway. The `da2` or `da3` label identifies the source used for namespace browsing; it is not a process type or a BHTune driver. |
-| **FOPDT** | First-Order Plus Dead Time, a process model described by gain, time constant, and dead time. BHTune's in-process simulator uses an FOPDT model. See the [simulator model](../guides/simulator-model.md). |
+| **FOPDT** | First-Order Plus Dead Time, a process model described by gain, time constant, and dead time. One of BHTune's in-process simulator models. See the [simulator model](../guides/simulator-model.md). |
 | **Gateway** | The separate `opcda-bridge` service that exposes OPC DA servers to BHTune over a network connection. BHTune connects to the gateway rather than using DCOM directly. See [OPC gateway compatibility](../guides/opc-gateway-compatibility.md). |
 | **Hysteresis** | A switching band around the MRFT's PV threshold. It prevents small noisy PV changes near the threshold from causing repeated relay switches. |
 | **ItemID** | The exact identifier for an item, or tag, in an OPC DA server. Use the ItemID returned by the server's browse results or a trusted mapping; punctuation in an ItemID does not define its hierarchy. |

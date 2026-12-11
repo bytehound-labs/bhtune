@@ -2,11 +2,11 @@
 .el .ds Aq '
 .TH bhtune-simulate 1  "bhtune-simulate "
 .SH NAME
-bhtune\-simulate \- Run a zero\-configuration demo MRFT tune against the built\-in FOPDT simulator
+bhtune\-simulate \- Run a zero\-configuration demo MRFT tune against the built\-in process simulator
 .SH SYNOPSIS
-\fBbhtune\-simulate\fR [\fB\-t\fR|\fB\-\-tagname\fR] [\fB\-\-template\fR] [\fB\-\-process\-type\fR] [\fB\-\-controller\-type\fR] [\fB\-\-relay\-amp\fR] [\fB\-\-cycles\-skip\fR] [\fB\-\-cycles\-count\fR] [\fB\-\-noise\-protection\-secs\fR] [\fB\-\-sim\-gain\fR] [\fB\-\-sim\-tau\fR] [\fB\-\-sim\-dead\-time\fR] [\fB\-\-sim\-noise\fR] [\fB\-\-sim\-seed\fR] [\fB\-\-sim\-initial\-pv\fR] [\fB\-\-sim\-initial\-mv\fR] [\fB\-\-notes\fR] [\fB\-\-yes\fR] [\fB\-\-write\-pid\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR]
+\fBbhtune\-simulate\fR [\fB\-t\fR|\fB\-\-tagname\fR] [\fB\-\-template\fR] [\fB\-\-process\-type\fR] [\fB\-\-controller\-type\fR] [\fB\-\-relay\-amp\fR] [\fB\-\-cycles\-skip\fR] [\fB\-\-cycles\-count\fR] [\fB\-\-noise\-protection\-secs\fR] [\fB\-\-sim\-gain\fR] [\fB\-\-sim\-tau\fR] [\fB\-\-sim\-model\fR] [\fB\-\-sim\-tau2\fR] [\fB\-\-sim\-dead\-time\fR] [\fB\-\-sim\-noise\fR] [\fB\-\-sim\-seed\fR] [\fB\-\-sim\-initial\-pv\fR] [\fB\-\-sim\-initial\-mv\fR] [\fB\-\-notes\fR] [\fB\-\-yes\fR] [\fB\-\-write\-pid\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR]
 .SH DESCRIPTION
-Run a zero\-configuration demo MRFT tune against the built\-in FOPDT simulator
+Run a zero\-configuration demo MRFT tune against the built\-in process simulator
 .SH OPTIONS
 .TP
 \fB\-t\fR, \fB\-\-tagname\fR \fI<TAGNAME>\fR [default: Sim.Loop1.PV]
@@ -65,6 +65,22 @@ pid
 \fB\-\-sim\-tau\fR \fI<SIM_TAU>\fR [default: 2]
 
 .TP
+\fB\-\-sim\-model\fR \fI<SIM_MODEL>\fR [default: fopdt]
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+fopdt: First\-order\-plus\-dead\-time
+.IP \(bu 2
+sopdt: Two first\-order lags in series plus dead time
+.IP \(bu 2
+integrating\-sopdt: An integrator and first\-order lag plus dead time
+.RE
+.TP
+\fB\-\-sim\-tau2\fR \fI<SIM_TAU2>\fR
+
+.TP
 \fB\-\-sim\-dead\-time\fR \fI<SIM_DEAD_TIME>\fR [default: 5]
 
 .TP
@@ -87,7 +103,7 @@ Operator notes to attach to this run. See [`TuneArgs::notes`]
 See `TuneArgs::yes`
 .TP
 \fB\-\-write\-pid\fR \fI<WRITE_PID>\fR
-See `TuneArgs::write_pid`. Note the built\-in FOPDT simulator has no PID constant tags at all (see `build_loop_tags`), so write\-back is always skipped for `simulate` regardless of this flag \-\- it\*(Aqs accepted here purely so `simulate`\*(Aqs flag surface stays a strict defaulted subset of `tune`\*(Aqs, matching every other field
+See `TuneArgs::write_pid`. Note the built\-in process simulator has no PID constant tags at all (see `build_loop_tags`), so write\-back is always skipped for `simulate` regardless of this flag \-\- it\*(Aqs accepted here purely so `simulate`\*(Aqs flag surface stays a strict defaulted subset of `tune`\*(Aqs, matching every other field
 .br
 
 .br

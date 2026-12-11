@@ -1,22 +1,23 @@
-//! `SimulatorDriver`: an in-process FOPDT (first-order-plus-dead-time) process model,
+//! `SimulatorDriver`: in-process process models for safe, reproducible tuning exercises,
 //! served through the [`Driver`] trait, for fully automated E2E tests (no Windows, no
 //! Kepware, no external process) and demo mode.
 //!
 //! Ported from `Model/ProcessModelOPC.py`, the process model used by the legacy application's
 //! `OPCClass.Python` test path. This module splits into three independent pieces:
 //!
-//! - [`FopdtProcess`]: the process itself -- pure state advanced one tick at a time, with no
-//!   `Driver`/async awareness at all.
+//! - [`SimulatorProcess`]: the physical process -- pure state advanced one tick at a time,
+//!   with no `Driver`/async awareness at all.
 //! - [`VirtualPid`]: a standalone position-form PID controller, for *closed-loop* validation
 //!   (e.g. "do the constants a completed MRFT run just calculated actually control this
 //!   process well?") and demos. Not wired into [`SimulatorDriver`] -- the open-loop MRFT
 //!   relay test drives the MV itself, so nothing here needs to close the loop automatically.
-//! - [`SimulatorDriver`]: the thin [`Driver`] shell wrapping one [`FopdtProcess`].
+//! - [`SimulatorDriver`]: the thin [`Driver`] shell wrapping one [`SimulatorProcess`].
 
 use std::{collections::VecDeque, sync::Mutex};
 
 use async_trait::async_trait;
 use rand::{RngExt, SeedableRng, rngs::StdRng};
+use serde::{Deserialize, Serialize};
 
 use crate::{
     driver::Driver,
@@ -26,6 +27,88 @@ use crate::{
         TagId, TagValue, TagWrite, WriteOutcome,
     },
 };
+
+/// The physical process family represented by [`SimulatorDriver`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SimulatorModel {
+    /// First-order-plus-dead-time.
+    #[default]
+    Fopdt,
+    /// Two first-order lags in series, plus dead time.
+    Sopdt,
+    /// An integrator and a first-order lag, plus dead time.
+    IntegratingSopdt,
+}
+
+/// Configuration for the model-agnostic simulator process.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SimulatorProcessConfig {
+    pub model: SimulatorModel,
+    pub gain: f32,
+    pub time_constant_s: f32,
+    pub secondary_time_constant_s: Option<f32>,
+    pub dead_time_s: f32,
+    pub tick_interval_s: f32,
+    pub noise_amplitude: f32,
+}
+
+impl SimulatorProcessConfig {
+    /// Builds a FOPDT process configuration.
+    pub fn fopdt(gain: f32, time_constant_s: f32, dead_time_s: f32, tick_interval_s: f32) -> Self {
+        Self {
+            model: SimulatorModel::Fopdt,
+            gain,
+            time_constant_s,
+            secondary_time_constant_s: None,
+            dead_time_s,
+            tick_interval_s,
+            noise_amplitude: 0.0,
+        }
+    }
+
+    /// Builds a cascaded two-lag process configuration.
+    pub fn sopdt(
+        gain: f32,
+        primary_time_constant_s: f32,
+        secondary_time_constant_s: f32,
+        dead_time_s: f32,
+        tick_interval_s: f32,
+    ) -> Self {
+        Self {
+            model: SimulatorModel::Sopdt,
+            gain,
+            time_constant_s: primary_time_constant_s,
+            secondary_time_constant_s: Some(secondary_time_constant_s),
+            dead_time_s,
+            tick_interval_s,
+            noise_amplitude: 0.0,
+        }
+    }
+
+    /// Builds an integrating first-order lag process configuration.
+    pub fn integrating_sopdt(
+        velocity_gain: f32,
+        lag_time_constant_s: f32,
+        dead_time_s: f32,
+        tick_interval_s: f32,
+    ) -> Self {
+        Self {
+            model: SimulatorModel::IntegratingSopdt,
+            gain: velocity_gain,
+            time_constant_s: lag_time_constant_s,
+            secondary_time_constant_s: None,
+            dead_time_s,
+            tick_interval_s,
+            noise_amplitude: 0.0,
+        }
+    }
+
+    pub fn with_noise_amplitude(mut self, noise_amplitude: f32) -> Self {
+        self.noise_amplitude = noise_amplitude;
+        self
+    }
+}
 
 /// Configuration for a [`FopdtProcess`]: the classic three parameters process control
 /// literature uses to characterize a first-order-plus-dead-time (FOPDT) process, plus the
@@ -82,6 +165,172 @@ impl FopdtConfig {
     }
 }
 
+/// A process model advanced using the exact zero-order-hold solution for its configured
+/// transfer function.
+#[derive(Debug)]
+pub struct SimulatorProcess {
+    config: SimulatorProcessConfig,
+    decay: f32,
+    secondary_decay: f32,
+    second_order_input_coefficient: f32,
+    initial_pv: f32,
+    initial_mv: f32,
+    pv: f32,
+    first_state: f32,
+    output_state: f32,
+    current_mv: f32,
+    mv_delay_line: VecDeque<f32>,
+    rng: StdRng,
+}
+
+impl SimulatorProcess {
+    pub fn new(
+        config: SimulatorProcessConfig,
+        initial_pv: f32,
+        initial_mv: f32,
+        seed: u64,
+    ) -> Self {
+        let decay = decay_for(config.tick_interval_s, config.time_constant_s);
+        let secondary_decay = config
+            .secondary_time_constant_s
+            .map_or(0.0, |tau| decay_for(config.tick_interval_s, tau));
+        let second_order_input_coefficient = if config.model == SimulatorModel::Sopdt {
+            let tau1 = f64::from(config.time_constant_s);
+            let tau2 = f64::from(
+                config
+                    .secondary_time_constant_s
+                    .unwrap_or(config.time_constant_s),
+            );
+            sopdt_state_coefficient(f64::from(config.tick_interval_s), tau1, tau2) as f32
+        } else {
+            0.0
+        };
+        let delay_ticks = if config.dead_time_s > 0.0 && config.tick_interval_s > 0.0 {
+            let ticks = config.dead_time_s / config.tick_interval_s;
+            if (ticks - ticks.round()).abs() < 1e-6 * ticks.abs().max(1.0) {
+                ticks.round() as usize
+            } else {
+                ticks.ceil() as usize
+            }
+        } else {
+            0
+        };
+        Self {
+            config,
+            decay,
+            secondary_decay,
+            second_order_input_coefficient,
+            initial_pv,
+            initial_mv,
+            pv: initial_pv,
+            first_state: 0.0,
+            output_state: 0.0,
+            current_mv: initial_mv,
+            mv_delay_line: std::iter::repeat_n(initial_mv, delay_ticks).collect(),
+            rng: StdRng::seed_from_u64(seed),
+        }
+    }
+
+    pub fn pv(&self) -> f32 {
+        self.pv
+    }
+
+    pub fn mv(&self) -> f32 {
+        self.current_mv
+    }
+
+    pub fn set_mv(&mut self, mv: f32) {
+        self.current_mv = mv;
+    }
+
+    pub fn step(&mut self) -> f32 {
+        self.mv_delay_line.push_back(self.current_mv);
+        let effective_mv = self.mv_delay_line.pop_front().unwrap_or(self.current_mv);
+        let input_deviation = self.config.gain * (effective_mv - self.initial_mv);
+
+        match self.config.model {
+            SimulatorModel::Fopdt => {
+                self.output_state =
+                    self.output_state * self.decay + input_deviation * (1.0 - self.decay);
+            }
+            SimulatorModel::Sopdt => {
+                self.step_sopdt(input_deviation);
+            }
+            SimulatorModel::IntegratingSopdt => {
+                self.step_integrating_sopdt(input_deviation);
+            }
+        }
+
+        self.pv = self.initial_pv + self.output_state;
+        if self.config.noise_amplitude > 0.0 {
+            let noise = self
+                .rng
+                .random_range(-self.config.noise_amplitude..=self.config.noise_amplitude);
+            self.pv += noise;
+            if self.config.model == SimulatorModel::Fopdt {
+                self.output_state += noise;
+            }
+        }
+        self.pv
+    }
+
+    fn step_sopdt(&mut self, input: f32) {
+        let tau1 = self.config.time_constant_s;
+        let tau2 = self.config.secondary_time_constant_s.unwrap_or(tau1);
+        let previous_first_state = self.first_state;
+        if tau1 <= 0.0 {
+            self.first_state = input;
+        } else {
+            self.first_state = self.first_state * self.decay + input * (1.0 - self.decay);
+        }
+        if tau2 <= 0.0 {
+            self.output_state = self.first_state;
+        } else {
+            self.output_state = self.output_state * self.secondary_decay
+                + previous_first_state * self.second_order_input_coefficient
+                + input * self.sopdt_input_coefficient();
+        }
+    }
+
+    fn sopdt_input_coefficient(&self) -> f32 {
+        1.0 - self.secondary_decay - self.second_order_input_coefficient
+    }
+
+    fn step_integrating_sopdt(&mut self, input: f32) {
+        if self.config.time_constant_s <= 0.0 {
+            self.output_state += self.config.tick_interval_s * input;
+            self.first_state = input;
+            return;
+        }
+        let lag_integral = self.config.time_constant_s * (1.0 - self.decay);
+        self.output_state +=
+            self.first_state * lag_integral + input * (self.config.tick_interval_s - lag_integral);
+        self.first_state = self.first_state * self.decay + input * (1.0 - self.decay);
+    }
+}
+
+fn decay_for(tick_interval_s: f32, time_constant_s: f32) -> f32 {
+    if time_constant_s > 0.0 {
+        (-tick_interval_s / time_constant_s).exp()
+    } else {
+        0.0
+    }
+}
+
+fn sopdt_state_coefficient(dt: f64, tau1: f64, tau2: f64) -> f64 {
+    if tau1 <= 0.0 || tau2 <= 0.0 || dt <= 0.0 {
+        return 0.0;
+    }
+    let a1 = (-dt / tau1).exp();
+    let a2 = (-dt / tau2).exp();
+    let difference = (tau1 - tau2) / tau1;
+    if difference.abs() < 1e-7 {
+        (dt / tau1) * (-dt / tau1).exp()
+    } else {
+        (a1 - a2) / difference
+    }
+}
+
 /// A first-order-plus-dead-time process model, advanced one tick at a time.
 ///
 /// Uses the exact analytical solution for a first-order lag driven by a piecewise-constant
@@ -98,24 +347,7 @@ impl FopdtConfig {
 /// agree to within `odeint`'s own numerical tolerance (~1e-5).
 #[derive(Debug)]
 pub struct FopdtProcess {
-    config: FopdtConfig,
-    /// `pv0 - gain*mv0`, fixed at construction from the initial operating point. Folds the
-    /// reference script's separate `Bias`/deviation-variable bookkeeping into one constant:
-    /// expanding the ODE solution above shows any choice of anchor point (`pv0`, `mv0`)
-    /// yields the same absolute-PV trajectory as long as this one value is held fixed, so
-    /// there is nothing else worth tracking separately.
-    bias: f32,
-    /// `exp(-tick_interval_s / time_constant_s)` (or `0.0` for an instant-response
-    /// process), precomputed once since it never changes.
-    decay: f32,
-    pv: f32,
-    /// The most recently recorded MV (via [`FopdtProcess::set_mv`]) -- not yet delayed.
-    current_mv: f32,
-    /// Transport-delay line: holds the last `ceil(dead_time_s / tick_interval_s)` MV values,
-    /// oldest first. Seeded with that many copies of the initial MV so the process starts
-    /// at rest rather than assuming a fictitious pre-history.
-    mv_delay_line: VecDeque<f32>,
-    rng: StdRng,
+    process: SimulatorProcess,
 }
 
 impl FopdtProcess {
@@ -126,64 +358,46 @@ impl FopdtProcess {
     /// sequence (on a given platform and `rand` version; see [`rand::rngs::StdRng`]'s own
     /// caveat that its algorithm is not a portability guarantee across those).
     pub fn new(config: FopdtConfig, initial_pv: f32, initial_mv: f32, seed: u64) -> FopdtProcess {
-        let bias = initial_pv - config.gain * initial_mv;
-        let decay = if config.time_constant_s > 0.0 {
-            (-config.tick_interval_s / config.time_constant_s).exp()
-        } else {
-            0.0
-        };
-        let delay_ticks = if config.dead_time_s > 0.0 && config.tick_interval_s > 0.0 {
-            (config.dead_time_s / config.tick_interval_s).ceil() as usize
-        } else {
-            0
-        };
         FopdtProcess {
-            config,
-            bias,
-            decay,
-            pv: initial_pv,
-            current_mv: initial_mv,
-            mv_delay_line: std::iter::repeat_n(initial_mv, delay_ticks).collect(),
-            rng: StdRng::seed_from_u64(seed),
+            process: SimulatorProcess::new(
+                SimulatorProcessConfig::fopdt(
+                    config.gain,
+                    config.time_constant_s,
+                    config.dead_time_s,
+                    config.tick_interval_s,
+                )
+                .with_noise_amplitude(config.noise_amplitude),
+                initial_pv,
+                initial_mv,
+                seed,
+            ),
         }
     }
 
     /// The current PV, as of the last [`FopdtProcess::step`] call (or `initial_pv`, if
     /// `step` has never been called).
     pub fn pv(&self) -> f32 {
-        self.pv
+        self.process.pv()
     }
 
     /// The most recently recorded MV (see [`FopdtProcess::set_mv`]) -- not delayed; this is
     /// what a real DCS's own MV readback tag would report immediately. Only the PV's
     /// response to it is delayed.
     pub fn mv(&self) -> f32 {
-        self.current_mv
+        self.process.mv()
     }
 
     /// Records a new controller output, effective from the next [`FopdtProcess::step`] call
     /// onward (after passing through the dead-time delay line, if configured).
     pub fn set_mv(&mut self, mv: f32) {
-        self.current_mv = mv;
+        self.process.set_mv(mv);
     }
 
     /// Advances the process by one `tick_interval_s`, using whichever MV was most recently
     /// recorded via [`FopdtProcess::set_mv`] -- delayed by `dead_time_s`, if configured -- as
     /// the input, and returns the resulting PV (including noise, if configured).
     pub fn step(&mut self) -> f32 {
-        self.mv_delay_line.push_back(self.current_mv);
-        let effective_mv = self.mv_delay_line.pop_front().unwrap_or(self.current_mv);
-
-        self.pv = self.pv * self.decay
-            + (1.0 - self.decay) * (self.bias + self.config.gain * effective_mv);
-
-        if self.config.noise_amplitude > 0.0 {
-            self.pv += self
-                .rng
-                .random_range(-self.config.noise_amplitude..=self.config.noise_amplitude);
-        }
-
-        self.pv
+        self.process.step()
     }
 }
 
@@ -279,7 +493,7 @@ impl VirtualPid {
 }
 
 /// The [`Driver`] implementation for CI E2E tests and demo mode: an in-process
-/// [`FopdtProcess`] served through exactly two tags -- a PV tag (reading it advances the
+/// [`SimulatorProcess`] served through exactly two tags -- a PV tag (reading it advances the
 /// simulated clock by one tick) and an MV tag (reading it reports the last-written value
 /// without advancing anything; writing it records a new controller output). Any other tag
 /// is [`DriverError::InvalidTagValue`]; [`Driver::browse`] is always
@@ -294,7 +508,7 @@ impl VirtualPid {
 pub struct SimulatorDriver {
     pv_tag: TagId,
     mv_tag: TagId,
-    process: Mutex<FopdtProcess>,
+    process: Mutex<SimulatorProcess>,
 }
 
 impl SimulatorDriver {
@@ -310,10 +524,34 @@ impl SimulatorDriver {
         initial_mv: f32,
         seed: u64,
     ) -> SimulatorDriver {
+        Self::from_process_config(
+            pv_tag,
+            mv_tag,
+            SimulatorProcessConfig::fopdt(
+                config.gain,
+                config.time_constant_s,
+                config.dead_time_s,
+                config.tick_interval_s,
+            )
+            .with_noise_amplitude(config.noise_amplitude),
+            initial_pv,
+            initial_mv,
+            seed,
+        )
+    }
+
+    pub fn from_process_config(
+        pv_tag: impl Into<TagId>,
+        mv_tag: impl Into<TagId>,
+        config: SimulatorProcessConfig,
+        initial_pv: f32,
+        initial_mv: f32,
+        seed: u64,
+    ) -> SimulatorDriver {
         SimulatorDriver {
             pv_tag: pv_tag.into(),
             mv_tag: mv_tag.into(),
-            process: Mutex::new(FopdtProcess::new(config, initial_pv, initial_mv, seed)),
+            process: Mutex::new(SimulatorProcess::new(config, initial_pv, initial_mv, seed)),
         }
     }
 }
@@ -395,6 +633,152 @@ impl Driver for SimulatorDriver {
 mod tests {
     use super::*;
 
+    #[test]
+    fn simulator_model_serde_uses_stable_snake_case_names() {
+        assert_eq!(
+            serde_json::to_string(&SimulatorModel::Fopdt).unwrap(),
+            "\"fopdt\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SimulatorModel::Sopdt).unwrap(),
+            "\"sopdt\""
+        );
+        assert_eq!(
+            serde_json::to_string(&SimulatorModel::IntegratingSopdt).unwrap(),
+            "\"integrating_sopdt\""
+        );
+    }
+
+    #[test]
+    fn sopdt_step_response_matches_exact_two_lag_solution() {
+        let tau1 = 2.0_f32;
+        let tau2 = 0.5_f32;
+        let dt = 0.2_f32;
+        let gain = 1.7_f32;
+        let mv_delta = 4.0_f32;
+        let config = SimulatorProcessConfig::sopdt(gain, tau1, tau2, 0.0, dt);
+        let mut process = SimulatorProcess::new(config, 10.0, 25.0, 9);
+        process.set_mv(25.0 + mv_delta);
+
+        for tick in 1..=100 {
+            let actual = process.step();
+            let t = f64::from(dt) * tick as f64;
+            let expected = 10.0
+                + f64::from(gain * mv_delta)
+                    * (1.0
+                        - f64::from(tau1) * (-t / f64::from(tau1)).exp() / f64::from(tau1 - tau2)
+                        + f64::from(tau2) * (-t / f64::from(tau2)).exp() / f64::from(tau1 - tau2));
+            assert!(
+                (f64::from(actual) - expected).abs() < 2e-5,
+                "tick {tick}: pv={actual} expected={expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn sopdt_equal_time_constants_use_the_repeated_pole_limit() {
+        let tau = 1.2_f32;
+        let dt = 0.1_f32;
+        let config = SimulatorProcessConfig::sopdt(2.0, tau, tau, 0.0, dt);
+        let mut process = SimulatorProcess::new(config, 0.0, 0.0, 3);
+        process.set_mv(1.0);
+
+        for tick in 1..=100 {
+            let actual = process.step();
+            let t = f64::from(dt) * tick as f64;
+            let expected = 2.0 * (1.0 - (1.0 + t / f64::from(tau)) * (-t / f64::from(tau)).exp());
+            assert!(
+                (f64::from(actual) - expected).abs() < 2e-5,
+                "tick {tick}: pv={actual} expected={expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn sopdt_zero_primary_lag_reduces_to_fopdt() {
+        let config = SimulatorProcessConfig::sopdt(1.0, 0.0, 2.0, 0.0, 0.5);
+        let mut process = SimulatorProcess::new(config, 10.0, 10.0, 0);
+        process.set_mv(20.0);
+        let actual = process.step();
+        let expected = 10.0 + 10.0 * (1.0 - (-0.5_f32 / 2.0).exp());
+        assert!((actual - expected).abs() < 1e-5);
+    }
+
+    #[test]
+    fn sopdt_zero_secondary_lag_reduces_to_fopdt() {
+        let config = SimulatorProcessConfig::sopdt(1.0, 2.0, 0.0, 0.0, 0.5);
+        let mut process = SimulatorProcess::new(config, 10.0, 10.0, 0);
+        process.set_mv(20.0);
+        let actual = process.step();
+        let expected = 10.0 + 10.0 * (1.0 - (-0.5_f32 / 2.0).exp());
+        assert!((actual - expected).abs() < 1e-5);
+    }
+
+    #[test]
+    fn integrating_sopdt_step_response_matches_exact_integrator_lag_solution() {
+        let velocity_gain = 0.4_f32;
+        let tau = 1.5_f32;
+        let dt = 0.2_f32;
+        let mv_delta = 6.0_f32;
+        let config = SimulatorProcessConfig::integrating_sopdt(velocity_gain, tau, 0.0, dt);
+        let mut process = SimulatorProcess::new(config, 40.0, 50.0, 1);
+        process.set_mv(50.0 + mv_delta);
+        let effective_gain = velocity_gain * mv_delta;
+
+        for tick in 1..=100 {
+            let actual = process.step();
+            let t = f64::from(dt) * tick as f64;
+            let expected = 40.0
+                + f64::from(effective_gain)
+                    * (t - f64::from(tau) * (1.0 - (-t / f64::from(tau)).exp()));
+            assert!(
+                (f64::from(actual) - expected).abs() < 2e-4,
+                "tick {tick}: pv={actual} expected={expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn integrating_sopdt_zero_lag_reduces_to_an_exact_integrator() {
+        let config = SimulatorProcessConfig::integrating_sopdt(2.0, 0.0, 0.0, 0.25);
+        let mut process = SimulatorProcess::new(config, 10.0, 0.0, 0);
+        process.set_mv(3.0);
+        assert_eq!(process.step(), 11.5);
+        assert_eq!(process.step(), 13.0);
+    }
+
+    #[test]
+    fn measurement_noise_does_not_enter_integrating_process_state() {
+        let config =
+            SimulatorProcessConfig::integrating_sopdt(0.5, 1.0, 0.0, 0.2).with_noise_amplitude(0.3);
+        let mut process = SimulatorProcess::new(config, 0.0, 0.0, 42);
+        process.set_mv(2.0);
+        for _ in 0..50 {
+            process.step();
+            assert!(process.output_state.is_finite());
+        }
+        let state_after_noisy_run = process.output_state;
+
+        let quiet_config = SimulatorProcessConfig::integrating_sopdt(0.5, 1.0, 0.0, 0.2);
+        let mut quiet = SimulatorProcess::new(quiet_config, 0.0, 0.0, 42);
+        quiet.set_mv(2.0);
+        for _ in 0..50 {
+            quiet.step();
+        }
+        assert!((state_after_noisy_run - quiet.output_state).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fopdt_noise_remains_part_of_legacy_process_state() {
+        let config = SimulatorProcessConfig::fopdt(0.0, 1.0, 0.0, 0.1).with_noise_amplitude(1.0);
+        let mut process = SimulatorProcess::new(config, 0.0, 0.0, 7);
+        let first = process.step();
+        let state_after_first = process.output_state;
+        process.step();
+        assert_eq!(first, state_after_first);
+        assert_ne!(state_after_first, 0.0);
+    }
+
     // --- FopdtProcess --------------------------------------------------------------------
 
     #[test]
@@ -455,6 +839,18 @@ mod tests {
             pv_after_delay > 10.1,
             "expected pv to start moving after dead time elapsed, got {pv_after_delay}"
         );
+    }
+
+    #[test]
+    fn nominal_integral_decimal_delay_ratio_does_not_add_a_tick() {
+        let config = FopdtConfig::new(1.0, 1.0, 0.6, 0.2);
+        let mut process = FopdtProcess::new(config, 10.0, 10.0, 0);
+        process.set_mv(20.0);
+
+        for _ in 0..3 {
+            assert_eq!(process.step(), 10.0);
+        }
+        assert!(process.step() > 10.0);
     }
 
     #[test]

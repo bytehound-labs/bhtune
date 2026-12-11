@@ -32,10 +32,10 @@
         "docs/guides/web-ui/overview.md",
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "df25fde5bb150a2666834e111c9d6ecc52defa95136d457ceadd5fba2db32217",
+      "sha256": "54d14bb225cadd11ef88973767e666a77587c689998a9dac0bfd73eb0b1a1be0",
       "width": 1440,
-      "height": 4137,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=df25fde5bb15"
+      "height": 4205,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=54d14bb225ca"
     },
     {
       "id": "full-tune-opc",
@@ -408,10 +408,10 @@
         "docs/guides/web-ui/overview.md",
         "docs/guides/public-simulator-demo.md"
       ],
-      "sha256": "fae4691752dc4c90f9b181843ca579967cd81577bb848e7b3d6fe5e9d244c527",
+      "sha256": "dbd0fc7e50c211567f592550b6276b04cade11a68aea102d7144e63f7d1fbd95",
       "width": 1440,
-      "height": 1791,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=fae4691752dc"
+      "height": 1875,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=dbd0fc7e50c2"
     },
     {
       "id": "demo-history",

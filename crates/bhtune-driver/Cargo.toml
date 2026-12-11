@@ -1,6 +1,6 @@
 [package]
 name = "bhtune-driver"
-description = "The Driver trait (tag read/write/browse) and its implementations: OPC DA (via opcda-bridge), an in-process FOPDT simulator, and a golden-trace replay driver for testing."
+description = "The Driver trait (tag read/write/browse) and its implementations: OPC DA (via opcda-bridge), in-process physical process models, and a golden-trace replay driver for testing."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

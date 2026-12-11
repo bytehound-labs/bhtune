@@ -58,7 +58,9 @@ import {
 } from "./mappingState";
 import {
   demoProcessDefaultsFor,
+  demoSimulatorPresetFor,
   formFromDemoCapabilities,
+  fullSimulatorPresetFor,
   initialForm,
   processDefaultsFor,
   templateTagFor,
@@ -448,9 +450,18 @@ export function NewRunPage({
       isDemo && capabilities.simulator
         ? demoProcessDefaultsFor(capabilities.simulator, value)
         : processDefaultsFor(value);
+    const simulatorPreset =
+      isDemo && capabilities.simulator
+        ? demoSimulatorPresetFor(capabilities.simulator, value)
+        : fullSimulatorPresetFor(value);
     setForm((previous) => ({
       ...previous,
       ...processDefaults,
+      simModel: simulatorPreset.sim_model,
+      simGain: simulatorPreset.sim_gain,
+      simTau: simulatorPreset.sim_tau,
+      simTau2: simulatorPreset.sim_tau2 ?? "",
+      simDeadTime: simulatorPreset.sim_dead_time,
       processType: value,
       controllerType: controllerTypeForProcess(
         previous.controllerType,

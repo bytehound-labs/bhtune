@@ -11,6 +11,7 @@ import {
 } from "./mappingState";
 import {
   demoControllerTypesFor,
+  demoSimulatorPresetFor,
   formTagOverrides,
   formValueTagOverrides,
   inferTagSources,
@@ -72,6 +73,7 @@ const STATIC_VALIDATION_FIELD_PREFIXES: readonly (readonly [
   ["Noise protection", "noiseProtectionSecs"],
   ["Process gain", "simGain"],
   ["Time constant", "simTau"],
+  ["Secondary time constant", "simTau2"],
   ["Dead time", "simDeadTime"],
   ["RNG seed", "simSeed"],
   ["Choose a process type", "processType"],
@@ -233,7 +235,9 @@ export function formFromRequest(request: StartRunRequest): FormState {
       initialForm.simMvRangeLow,
     ),
     simGain: request.sim_gain ?? initialForm.simGain,
+    simModel: request.sim_model ?? initialForm.simModel,
     simTau: request.sim_tau ?? initialForm.simTau,
+    simTau2: toNumOrBlank(request.sim_tau2),
     simDeadTime: request.sim_dead_time ?? initialForm.simDeadTime,
     simNoise: request.sim_noise ?? initialForm.simNoise,
     simSeed: request.sim_seed ?? initialForm.simSeed,
@@ -433,7 +437,9 @@ export function buildRequest(form: FormState): StartRunRequest | string {
     bridge_host: form.bridgeHost.trim() || undefined,
     server: requestServer(form),
     sim_gain: toOptional(form.simGain),
+    sim_model: form.simModel,
     sim_tau: toOptional(form.simTau),
+    sim_tau2: toOptional(form.simTau2),
     sim_dead_time: toOptional(form.simDeadTime),
     sim_noise: toOptional(form.simNoise),
     sim_seed: toOptional(form.simSeed),
@@ -506,6 +512,7 @@ type DemoNumericValues = {
   readonly noiseProtectionSecs: number | undefined;
   readonly simGain: number | undefined;
   readonly simTau: number | undefined;
+  readonly simTau2: number | undefined;
   readonly simDeadTime: number | undefined;
   readonly simSeed: number | undefined;
   readonly simPvRangeLow: number | undefined;
@@ -536,6 +543,7 @@ function demoNumericValues(form: FormState): DemoNumericValues {
     noiseProtectionSecs: optionalNumber(form.noiseProtectionSecs),
     simGain: optionalNumber(form.simGain),
     simTau: optionalNumber(form.simTau),
+    simTau2: optionalNumber(form.simTau2),
     simDeadTime: optionalNumber(form.simDeadTime),
     simSeed: optionalNumber(form.simSeed),
     simPvRangeLow: optionalNumber(form.simPvRangeLow),
@@ -596,6 +604,14 @@ function validateDemoNumericValues(
   if (values.simSeed === undefined || !Number.isSafeInteger(values.simSeed)) {
     return "RNG seed must be a whole number.";
   }
+  if (values.simTau2 !== undefined) {
+    const error = bounded(
+      values.simTau2,
+      capabilities.limits.sim_tau2,
+      "Secondary time constant",
+    );
+    if (typeof error === "string") return error;
+  }
   return undefined;
 }
 
@@ -615,6 +631,13 @@ function validateDemoSelections(
   );
   if (!controllerTypes.includes(form.controllerType)) {
     return "Choose a controller type supported for this process.";
+  }
+  const preset = demoSimulatorPresetFor(capabilities, form.processType);
+  if (form.simModel !== preset.sim_model) {
+    return "The simulator model must match the selected process type.";
+  }
+  if (form.simModel === "sopdt" && form.simTau2 === "") {
+    return "Secondary time constant is required for the SOPDT model.";
   }
   return undefined;
 }
@@ -703,7 +726,9 @@ function demoRequest(
     mv_range_high: ranges.mvRangeHigh,
     mv_range_low: ranges.mvRangeLow,
     sim_gain: values.simGain!,
+    sim_model: form.simModel,
     sim_tau: values.simTau!,
+    sim_tau2: values.simTau2,
     sim_dead_time: values.simDeadTime!,
     sim_noise: values.simNoise!,
     sim_seed: values.simSeed!,

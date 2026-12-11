@@ -158,13 +158,13 @@ async function prepareDemoTune(page: Page, values: DemoTuneValues = {}) {
       .selectOption(values.controllerType);
   }
 
-  const fields: ReadonlyArray<[string, string | undefined]> = [
+  const fields: ReadonlyArray<[string | RegExp, string | undefined]> = [
     ["Relay amplitude (%)", values.relayAmp],
     ["Cycles to skip", values.cyclesSkip],
     ["Cycles to count", values.cyclesCount],
     ["Noise protection (s)", values.noiseProtection],
-    ["Process gain", values.gain],
-    ["Time constant τ (s)", values.tau],
+    [/^(Process gain|Velocity gain)/, values.gain],
+    [/^(Time constant|Primary time constant|Lag time constant)/, values.tau],
     ["Dead time (s)", values.deadTime],
     ["RNG seed", values.seed],
   ];
@@ -596,6 +596,10 @@ test.describe("real HTTPS Demo mode", () => {
       await expect(outcomeBadge(page, "Completed")).toBeVisible({
         timeout: 30_000,
       });
+      await expect(page.getByText("Simulator model")).toBeVisible();
+      await expect(
+        page.getByText("Second-order plus dead time (SOPDT)", { exact: true }),
+      ).toBeVisible();
 
       await expect(
         page.getByRole("button", { name: "Review & write" }),
@@ -645,7 +649,9 @@ test.describe("real HTTPS Demo mode", () => {
       await expect(page.getByLabel("Cycles to skip")).toHaveValue("0");
       await expect(page.getByLabel("Cycles to count")).toHaveValue("1");
       await expect(page.getByLabel("Process gain")).toHaveValue("1.5");
-      await expect(page.getByLabel("Time constant τ (s)")).toHaveValue("0.1");
+      await expect(page.getByLabel("Primary time constant τ₁ (s)")).toHaveValue(
+        "0.1",
+      );
       await expect(page.getByLabel("Dead time (s)")).toHaveValue("0.25");
       await expect(page.getByLabel("RNG seed")).toHaveValue("303");
 
