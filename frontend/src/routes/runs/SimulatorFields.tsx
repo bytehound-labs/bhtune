@@ -27,6 +27,56 @@ function numericBounds(low: NumOrBlank, high: NumOrBlank) {
   };
 }
 
+function simulatorModelInfo(model: FormState["simModel"]) {
+  if (model === "sopdt") {
+    return {
+      name: "second-order-plus-dead-time (SOPDT)",
+      transfer: "G(s) = K · exp(−θs) / ((τ₁s + 1) · (τ₂s + 1))",
+      continuous: "τ₁ · dx/dt = −x + K · ΔMV;  τ₂ · d(ΔPV)/dt = −ΔPV + x",
+      update:
+        "x_next = a₁x + (1 − a₁)K·ΔMV;  PV_next = a₂·ΔPV + c·x + (1 − a₂ − c)K·ΔMV + PV₀",
+      parameters: [
+        ["K", "Process gain: steady-state PV change per unit MV change."],
+        ["τ₁", "Primary lag time constant."],
+        ["τ₂", "Secondary lag time constant."],
+        ["θ", "Dead time: MV samples delayed before affecting PV."],
+      ],
+      detail:
+        "a₁ = exp(−Δt/τ₁), a₂ = exp(−Δt/τ₂), and c is the exact zero-order-hold cross-coupling coefficient.",
+    };
+  }
+  if (model === "integrating_sopdt") {
+    return {
+      name: "integrating second-order-plus-dead-time",
+      transfer: "G(s) = Kᵥ · exp(−θs) / (s · (τs + 1))",
+      continuous: "τ · dv/dt = −v + Kᵥ · ΔMV;  dPV/dt = v",
+      update:
+        "v_next = av + (1 − a)Kᵥ·ΔMV;  PV_next = PV + τ(1 − a)v + [Δt − τ(1 − a)]Kᵥ·ΔMV",
+      parameters: [
+        ["Kᵥ", "Velocity gain: PV ramp rate per unit MV change."],
+        ["τ", "Lag time constant before the integrating state."],
+        ["θ", "Dead time: MV samples delayed before affecting PV."],
+      ],
+      detail:
+        "a = exp(−Δt/τ). The integrator state is advanced independently from measurement noise.",
+    };
+  }
+  return {
+    name: "first-order-plus-dead-time (FOPDT)",
+    transfer: "G(s) = K · exp(−θs) / (τs + 1)",
+    continuous: "τ · dPV/dt = −(PV − PV₀) + K · (MV − MV₀)",
+    update:
+      "PV_next = PV · e^(−Δt/τ) + (1 − e^(−Δt/τ)) · (PV₀ − K · MV₀ + K · MV_delayed)",
+    parameters: [
+      ["K", "Process gain: PV change per unit MV change."],
+      ["τ", "Time constant: response speed after the delay."],
+      ["θ", "Dead time: MV samples delayed before affecting PV."],
+    ],
+    detail:
+      "The first-order lag uses the exact zero-order-hold solution for each simulated step.",
+  };
+}
+
 function SimulatorModelInfo({
   form,
   simulatorCapabilities,
@@ -35,52 +85,7 @@ function SimulatorModelInfo({
     ? `The Demo uses a fixed ${simulatorCapabilities.defaults.poll_interval_ms} ms simulated step.`
     : "Full mode uses the configured [tuning].poll_interval_ms value.";
 
-  const model =
-    form.simModel === "sopdt"
-      ? {
-          name: "second-order-plus-dead-time (SOPDT)",
-          transfer: "G(s) = K · exp(−θs) / ((τ₁s + 1) · (τ₂s + 1))",
-          continuous: "τ₁ · dx/dt = −x + K · ΔMV;  τ₂ · d(ΔPV)/dt = −ΔPV + x",
-          update:
-            "x_next = a₁x + (1 − a₁)K·ΔMV;  PV_next = a₂·ΔPV + c·x + (1 − a₂ − c)K·ΔMV + PV₀",
-          parameters: [
-            ["K", "Process gain: steady-state PV change per unit MV change."],
-            ["τ₁", "Primary lag time constant."],
-            ["τ₂", "Secondary lag time constant."],
-            ["θ", "Dead time: MV samples delayed before affecting PV."],
-          ],
-          detail:
-            "a₁ = exp(−Δt/τ₁), a₂ = exp(−Δt/τ₂), and c is the exact zero-order-hold cross-coupling coefficient.",
-        }
-      : form.simModel === "integrating_sopdt"
-        ? {
-            name: "integrating second-order-plus-dead-time",
-            transfer: "G(s) = Kᵥ · exp(−θs) / (s · (τs + 1))",
-            continuous: "τ · dv/dt = −v + Kᵥ · ΔMV;  dPV/dt = v",
-            update:
-              "v_next = av + (1 − a)Kᵥ·ΔMV;  PV_next = PV + τ(1 − a)v + [Δt − τ(1 − a)]Kᵥ·ΔMV",
-            parameters: [
-              ["Kᵥ", "Velocity gain: PV ramp rate per unit MV change."],
-              ["τ", "Lag time constant before the integrating state."],
-              ["θ", "Dead time: MV samples delayed before affecting PV."],
-            ],
-            detail:
-              "a = exp(−Δt/τ). The integrator state is advanced independently from measurement noise.",
-          }
-        : {
-            name: "first-order-plus-dead-time (FOPDT)",
-            transfer: "G(s) = K · exp(−θs) / (τs + 1)",
-            continuous: "τ · dPV/dt = −(PV − PV₀) + K · (MV − MV₀)",
-            update:
-              "PV_next = PV · e^(−Δt/τ) + (1 − e^(−Δt/τ)) · (PV₀ − K · MV₀ + K · MV_delayed)",
-            parameters: [
-              ["K", "Process gain: PV change per unit MV change."],
-              ["τ", "Time constant: response speed after the delay."],
-              ["θ", "Dead time: MV samples delayed before affecting PV."],
-            ],
-            detail:
-              "The first-order lag uses the exact zero-order-hold solution for each simulated step.",
-          };
+  const model = simulatorModelInfo(form.simModel);
 
   return (
     <div
@@ -167,6 +172,12 @@ function SimulatorProcessFields({
       gainHint = `Allowed range: ${limits.sim_gain.min}–${limits.sim_gain.max}.`;
     }
   }
+  let timeConstantLabel = "Time constant τ (s)";
+  if (form.simModel === "sopdt") {
+    timeConstantLabel = "Primary time constant τ₁ (s)";
+  } else if (form.simModel === "integrating_sopdt") {
+    timeConstantLabel = "Lag time constant τ (s)";
+  }
   return (
     <>
       <NumberField
@@ -184,13 +195,7 @@ function SimulatorProcessFields({
         error={fieldError?.("simGain")}
       />
       <NumberField
-        label={
-          form.simModel === "sopdt"
-            ? "Primary time constant τ₁ (s)"
-            : form.simModel === "integrating_sopdt"
-              ? "Lag time constant τ (s)"
-              : "Time constant τ (s)"
-        }
+        label={timeConstantLabel}
         value={form.simTau}
         onChange={(value) => onChange("simTau", value)}
         min={limits?.sim_tau.min}

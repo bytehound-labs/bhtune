@@ -298,6 +298,125 @@ function validateSecurity(value: unknown, demo: boolean) {
   return security as unknown as SecurityCapabilities;
 }
 
+function validateDemoCompatibility(
+  simulator: Record<string, unknown>,
+  processTypes: readonly string[],
+  controllerTypes: readonly string[],
+) {
+  const compatibility = simulator.compatibility;
+  if (!Array.isArray(compatibility) || compatibility.length === 0) {
+    throw new Error(
+      "The server omitted the simulator.compatibility capability.",
+    );
+  }
+  const compatibleProcesses = new Set<string>();
+  for (const [index, item] of compatibility.entries()) {
+    const label = `simulator.compatibility[${index}]`;
+    const entry = record(item, label);
+    const processType = text(entry, "process_type", label);
+    const controllers = enumList(
+      entry,
+      "controller_types",
+      label,
+      CONTROLLER_TYPES,
+    );
+    if (
+      !processTypes.includes(processType) ||
+      !controllers.every((controller) => controllerTypes.includes(controller))
+    ) {
+      throw new Error(
+        "The server returned contradictory simulator compatibility data.",
+      );
+    }
+    compatibleProcesses.add(processType);
+  }
+  if (
+    processTypes.some((processType) => !compatibleProcesses.has(processType))
+  ) {
+    throw new Error(
+      "The server omitted Demo compatibility for a process type.",
+    );
+  }
+}
+
+function requireModelTimeConstant(
+  model: string,
+  tau2: number | undefined,
+  bounds: { readonly min: number; readonly max: number },
+  label: string,
+) {
+  if (model === "sopdt") {
+    if (tau2 === undefined) {
+      throw new Error(`The server omitted ${label}.`);
+    }
+    requireWithin(tau2, bounds, label);
+    return;
+  }
+  if (tau2 !== undefined) {
+    throw new Error(`A non-SOPDT simulator ${label} must be null.`);
+  }
+}
+
+function validateDemoProcessPresets(
+  simulator: Record<string, unknown>,
+  processTypes: readonly string[],
+  bounds: {
+    gain: { readonly min: number; readonly max: number };
+    tau: { readonly min: number; readonly max: number };
+    tau2: { readonly min: number; readonly max: number };
+    deadTime: { readonly min: number; readonly max: number };
+    cyclesSkip: { readonly min: number; readonly max: number };
+    cyclesCount: { readonly min: number; readonly max: number };
+    noiseProtection: { readonly min: number; readonly max: number };
+  },
+) {
+  const processPresets = simulator.process_presets;
+  if (!Array.isArray(processPresets) || processPresets.length === 0) {
+    throw new Error("The server omitted simulator.process_presets.");
+  }
+  const presetProcesses = new Set<string>();
+  for (const [index, presetValue] of processPresets.entries()) {
+    const label = `simulator.process_presets[${index}]`;
+    const preset = record(presetValue, label);
+    const processType = text(preset, "process_type", label);
+    const model = text(preset, "sim_model", label);
+    const gain = finiteNumber(preset, "sim_gain", label);
+    const tau = finiteNumber(preset, "sim_tau", label);
+    const tau2 = optionalFiniteNumber(preset, "sim_tau2", label);
+    const deadTime = finiteNumber(preset, "sim_dead_time", label);
+    const skip = nonNegativeInteger(preset, "cycles_skip", label);
+    const count = positiveInteger(preset, "cycles_count", label);
+    const noiseProtection = nonNegativeInteger(
+      preset,
+      "noise_protection_secs",
+      label,
+    );
+    if (
+      !processTypes.includes(processType) ||
+      !SIMULATOR_MODELS.has(model) ||
+      presetProcesses.has(processType)
+    ) {
+      throw new Error("The server returned contradictory process presets.");
+    }
+    requireWithin(gain, bounds.gain, `${label}.sim_gain`);
+    requireWithin(tau, bounds.tau, `${label}.sim_tau`);
+    requireWithin(deadTime, bounds.deadTime, `${label}.sim_dead_time`);
+    requireWithin(skip, bounds.cyclesSkip, `${label}.cycles_skip`);
+    requireWithin(count, bounds.cyclesCount, `${label}.cycles_count`);
+    requireWithin(
+      noiseProtection,
+      bounds.noiseProtection,
+      `${label}.noise_protection_secs`,
+    );
+    requireModelTimeConstant(model, tau2, bounds.tau2, `${label}.sim_tau2`);
+    presetProcesses.add(processType);
+  }
+  if (processTypes.some((processType) => !presetProcesses.has(processType))) {
+    throw new Error("The server omitted a Demo process preset.");
+  }
+  return processPresets;
+}
+
 function validateDemoSimulator(value: unknown) {
   const simulator = record(value, "simulator");
   const template = text(simulator, "template", "simulator");
@@ -321,36 +440,7 @@ function validateDemoSimulator(value: unknown) {
     );
   }
 
-  const compatibility = simulator.compatibility;
-  if (!Array.isArray(compatibility) || compatibility.length === 0) {
-    throw new Error(
-      "The server omitted the simulator.compatibility capability.",
-    );
-  }
-  const compatibleProcesses = new Set<string>();
-  for (const [index, item] of compatibility.entries()) {
-    const entry = record(item, `simulator.compatibility[${index}]`);
-    const processType = text(
-      entry,
-      "process_type",
-      `simulator.compatibility[${index}]`,
-    );
-    const controllers = enumList(
-      entry,
-      "controller_types",
-      `simulator.compatibility[${index}]`,
-      CONTROLLER_TYPES,
-    );
-    if (
-      !processTypes.includes(processType) ||
-      !controllers.every((controller) => controllerTypes.includes(controller))
-    ) {
-      throw new Error(
-        "The server returned contradictory simulator compatibility data.",
-      );
-    }
-    compatibleProcesses.add(processType);
-  }
+  validateDemoCompatibility(simulator, processTypes, controllerTypes);
 
   const defaults = record(simulator.defaults, "simulator.defaults");
   const defaultControllerType = text(
@@ -425,14 +515,6 @@ function validateDemoSimulator(value: unknown) {
     "simulator.defaults.mv_range",
   );
 
-  if (
-    processTypes.some((processType) => !compatibleProcesses.has(processType))
-  ) {
-    throw new Error(
-      "The server omitted Demo compatibility for a process type.",
-    );
-  }
-
   const limits = record(simulator.limits, "simulator.limits");
   const relayBounds = validateFloatBounds(
     limits.relay_amp,
@@ -506,14 +588,7 @@ function validateDemoSimulator(value: unknown) {
     throw new Error("The server returned unsafe simulator gain defaults.");
   }
   requireWithin(simTau, tauBounds, "sim_tau");
-  if (simModel === "sopdt") {
-    if (simTau2 === undefined) {
-      throw new Error("The SOPDT simulator default omitted sim_tau2.");
-    }
-    requireWithin(simTau2, tau2Bounds, "sim_tau2");
-  } else if (simTau2 !== undefined) {
-    throw new Error("A non-SOPDT simulator default included sim_tau2.");
-  }
+  requireModelTimeConstant(simModel, simTau2, tau2Bounds, "sim_tau2");
   requireWithin(simDeadTime, deadTimeBounds, "sim_dead_time");
   requireWithin(simSeed, seedBounds, "sim_seed");
   for (const [range, label] of [
@@ -533,64 +608,24 @@ function validateDemoSimulator(value: unknown) {
     throw new Error("The server returned unsafe simulator noise defaults.");
   }
 
-  const processPresets = simulator.process_presets;
-  if (!Array.isArray(processPresets) || processPresets.length === 0) {
-    throw new Error("The server omitted simulator.process_presets.");
-  }
-  const presetProcesses = new Set<string>();
-  for (const [index, presetValue] of processPresets.entries()) {
-    const label = `simulator.process_presets[${index}]`;
-    const preset = record(presetValue, label);
-    const processType = text(preset, "process_type", label);
-    const model = text(preset, "sim_model", label);
-    const gain = finiteNumber(preset, "sim_gain", label);
-    const tau = finiteNumber(preset, "sim_tau", label);
-    const tau2 = optionalFiniteNumber(preset, "sim_tau2", label);
-    const deadTime = finiteNumber(preset, "sim_dead_time", label);
-    const skip = nonNegativeInteger(preset, "cycles_skip", label);
-    const count = positiveInteger(preset, "cycles_count", label);
-    const noiseProtection = nonNegativeInteger(
-      preset,
-      "noise_protection_secs",
-      label,
-    );
-    if (
-      !processTypes.includes(processType) ||
-      !SIMULATOR_MODELS.has(model) ||
-      presetProcesses.has(processType)
-    ) {
-      throw new Error("The server returned contradictory process presets.");
-    }
-    requireWithin(gain, gainBounds, `${label}.sim_gain`);
-    requireWithin(tau, tauBounds, `${label}.sim_tau`);
-    requireWithin(deadTime, deadTimeBounds, `${label}.sim_dead_time`);
-    requireWithin(skip, cyclesSkipBounds, `${label}.cycles_skip`);
-    requireWithin(count, cyclesCountBounds, `${label}.cycles_count`);
-    requireWithin(
-      noiseProtection,
-      noiseProtectionBounds,
-      `${label}.noise_protection_secs`,
-    );
-    if (model === "sopdt") {
-      if (tau2 === undefined) {
-        throw new Error(`The server omitted ${label}.sim_tau2.`);
-      }
-      requireWithin(tau2, tau2Bounds, `${label}.sim_tau2`);
-    } else if (tau2 !== undefined) {
-      throw new Error(`The server returned an invalid ${label}.sim_tau2.`);
-    }
-    presetProcesses.add(processType);
-  }
-  if (processTypes.some((processType) => !presetProcesses.has(processType))) {
-    throw new Error("The server omitted a Demo process preset.");
-  }
+  const processPresets = validateDemoProcessPresets(simulator, processTypes, {
+    gain: gainBounds,
+    tau: tauBounds,
+    tau2: tau2Bounds,
+    deadTime: deadTimeBounds,
+    cyclesSkip: cyclesSkipBounds,
+    cyclesCount: cyclesCountBounds,
+    noiseProtection: noiseProtectionBounds,
+  });
   const defaultPreset = processPresets.find(
     (presetValue) =>
       record(presetValue, "simulator.process_presets default").process_type ===
       processTypes[0],
   ) as Record<string, unknown> | undefined;
+  if (!defaultPreset) {
+    throw new Error("The server omitted the default process preset.");
+  }
   if (
-    !defaultPreset ||
     defaultPreset.sim_model !== simModel ||
     defaultPreset.sim_gain !== simGain ||
     defaultPreset.sim_tau !== simTau ||
