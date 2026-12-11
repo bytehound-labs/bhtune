@@ -263,9 +263,13 @@ impl SimulatorProcess {
 
         self.pv = self.initial_pv + self.output_state;
         if self.config.noise_amplitude > 0.0 {
-            self.pv += self
+            let noise = self
                 .rng
                 .random_range(-self.config.noise_amplitude..=self.config.noise_amplitude);
+            self.pv += noise;
+            if self.config.model == SimulatorModel::Fopdt {
+                self.output_state += noise;
+            }
         }
         self.pv
     }
@@ -762,6 +766,17 @@ mod tests {
             quiet.step();
         }
         assert!((state_after_noisy_run - quiet.output_state).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fopdt_noise_remains_part_of_legacy_process_state() {
+        let config = SimulatorProcessConfig::fopdt(0.0, 1.0, 0.0, 0.1).with_noise_amplitude(1.0);
+        let mut process = SimulatorProcess::new(config, 0.0, 0.0, 7);
+        let first = process.step();
+        let state_after_first = process.output_state;
+        process.step();
+        assert_eq!(first, state_after_first);
+        assert_ne!(state_after_first, 0.0);
     }
 
     // --- FopdtProcess --------------------------------------------------------------------

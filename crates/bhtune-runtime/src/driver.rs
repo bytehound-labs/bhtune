@@ -54,7 +54,8 @@ pub async fn build_with_poll_interval(
                 SimulatorModel::Sopdt => SimulatorProcessConfig::sopdt(
                     args.sim_gain,
                     args.sim_tau,
-                    args.sim_tau2.unwrap_or(crate::tune::DEFAULT_SIM_TAU2),
+                    args.sim_tau2
+                        .ok_or_else(|| anyhow::anyhow!("sim_tau2 is required for SOPDT"))?,
                     args.sim_dead_time,
                     poll_interval_ms as f32 / 1000.0,
                 ),

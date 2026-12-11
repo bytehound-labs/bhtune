@@ -6,8 +6,6 @@ use bhtune_driver::SimulatorModel;
 pub const DEFAULT_SIM_GAIN: f32 = 1.0;
 /// Default simulator process time constant in seconds.
 pub const DEFAULT_SIM_TAU: f32 = 2.0;
-/// Default secondary simulator time constant in seconds.
-pub const DEFAULT_SIM_TAU2: f32 = 1.0;
 /// Default simulator dead time in seconds.
 pub const DEFAULT_SIM_DEAD_TIME: f32 = 5.0;
 /// Default simulator measurement-noise amplitude.
@@ -188,6 +186,10 @@ impl TryFrom<TuneRequest> for ValidatedTuneRequest {
                     "'sim_tau2' is only supported with simulator model 'sopdt'",
                 ));
             }
+        } else if request.sim_model == SimulatorModel::Sopdt {
+            return Err(TuneRequestValidationError::new(
+                "'sim_tau2' is required with simulator model 'sopdt'",
+            ));
         }
 
         for (field, value) in [
@@ -399,6 +401,18 @@ mod tests {
                 .unwrap_err()
                 .to_string(),
             "'sim_tau2' is only supported with simulator model 'sopdt'"
+        );
+    }
+
+    #[test]
+    fn validated_tune_request_requires_tau2_for_sopdt() {
+        let mut request = valid_request();
+        request.sim_model = SimulatorModel::Sopdt;
+        assert_eq!(
+            ValidatedTuneRequest::try_from(request)
+                .unwrap_err()
+                .to_string(),
+            "'sim_tau2' is required with simulator model 'sopdt'"
         );
     }
 }

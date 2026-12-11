@@ -164,9 +164,6 @@ pub const DEMO_SIM_GAIN_DEFAULT: f32 = 1.0;
 /// Default simulator time constant used by the Demo form.
 pub const DEMO_SIM_TAU_DEFAULT: f32 = 0.5;
 
-/// Default secondary simulator time constant used by the SOPDT model.
-pub const DEMO_SIM_TAU2_DEFAULT: f32 = 0.25;
-
 /// Default simulator dead time used by the Demo form.
 pub const DEMO_SIM_DEAD_TIME_DEFAULT: f32 = 1.0;
 
