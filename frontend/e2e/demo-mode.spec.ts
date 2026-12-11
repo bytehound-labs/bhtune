@@ -21,6 +21,75 @@ const compatibility = [
   },
 ];
 
+const processPresets = [
+  {
+    process_type: "flow",
+    sim_model: "fopdt",
+    sim_gain: 1,
+    sim_tau: 0.5,
+    sim_tau2: null,
+    sim_dead_time: 1,
+    cycles_skip: 1,
+    cycles_count: 2,
+    noise_protection_secs: 0,
+  },
+  {
+    process_type: "pressure_line",
+    sim_model: "fopdt",
+    sim_gain: 1.5,
+    sim_tau: 0.8,
+    sim_tau2: null,
+    sim_dead_time: 0.6,
+    cycles_skip: 1,
+    cycles_count: 2,
+    noise_protection_secs: 0,
+  },
+  {
+    process_type: "pressure_vessel",
+    sim_model: "integrating_sopdt",
+    sim_gain: 0.8,
+    sim_tau: 0.4,
+    sim_tau2: null,
+    sim_dead_time: 0.3,
+    cycles_skip: 1,
+    cycles_count: 1,
+    noise_protection_secs: 0,
+  },
+  {
+    process_type: "level",
+    sim_model: "integrating_sopdt",
+    sim_gain: 0.5,
+    sim_tau: 0.6,
+    sim_tau2: null,
+    sim_dead_time: 0.4,
+    cycles_skip: 1,
+    cycles_count: 1,
+    noise_protection_secs: 0,
+  },
+  {
+    process_type: "temperature_mixing",
+    sim_model: "sopdt",
+    sim_gain: 1,
+    sim_tau: 1,
+    sim_tau2: 0.5,
+    sim_dead_time: 0.6,
+    cycles_skip: 1,
+    cycles_count: 1,
+    noise_protection_secs: 0,
+  },
+  {
+    process_type: "temperature_heat_exchange",
+    sim_model: "sopdt",
+    sim_gain: 1.2,
+    sim_tau: 1.2,
+    sim_tau2: 0.8,
+    sim_dead_time: 0.8,
+    cycles_skip: 1,
+    cycles_count: 1,
+    noise_protection_secs: 0,
+  },
+];
+
 const capabilities = {
   mode: "demo",
   demo: true,
@@ -71,6 +140,7 @@ const capabilities = {
     process_types: compatibility.map((item) => item.process_type),
     controller_types: ["p", "pi", "pid"],
     compatibility,
+    process_presets: processPresets,
     defaults: {
       tag_name: "Simulator demo",
       template: "Yokogawa CentumVP",
@@ -85,7 +155,9 @@ const capabilities = {
       cycles_count: 2,
       noise_protection_secs: 0,
       sim_gain: 1,
+      sim_model: "fopdt",
       sim_tau: 0.5,
+      sim_tau2: null,
       sim_dead_time: 1.0,
       sim_noise: 0,
       sim_seed: 0,
@@ -99,6 +171,7 @@ const capabilities = {
       noise_protection_secs: { min: 0, max: 3 },
       sim_gain: { min: 0.1, max: 5, absolute_min: null },
       sim_tau: { min: 0.05, max: 5, absolute_min: null },
+      sim_tau2: { min: 0.05, max: 5, absolute_min: null },
       sim_dead_time: { min: 0, max: 2, absolute_min: null },
       sim_seed: { min: 0, max: 2_147_483_647 },
       range_endpoint: { min: -1000, max: 1000, absolute_min: null },
@@ -386,7 +459,7 @@ test.describe("Demo mode contract", () => {
       "Model used: first-order-plus-dead-time (FOPDT)",
     );
     await expect(modelInfo).toContainText(
-      "All current process categories use this same generic physical model.",
+      "MRFT also works on higher-order, nonlinear, and real-world processes",
     );
     await expect(modelInfo).toContainText("G(s) = K");
     await expect(page.locator("form > :last-child")).toHaveAttribute(
@@ -416,10 +489,28 @@ test.describe("Demo mode contract", () => {
     await page.getByLabel("Template").selectOption("Honeywell Experion");
     await page
       .getByRole("combobox", { name: "Process type", exact: true })
+      .selectOption("level");
+    await expect(modelInfo).toContainText(
+      "integrating second-order-plus-dead-time",
+    );
+    await expect(page.getByLabel("Velocity gain Kᵥ")).toHaveValue("0.5");
+    await expect(page.getByLabel("Lag time constant τ (s)")).toHaveValue("0.6");
+    await expect(page.getByLabel("Dead time (s)")).toHaveValue("0.4");
+    await page
+      .getByRole("combobox", { name: "Process type", exact: true })
       .selectOption("temperature_mixing");
     await page
       .getByRole("combobox", { name: "Controller type", exact: true })
       .selectOption("pid");
+    await expect(modelInfo).toContainText(
+      "second-order-plus-dead-time (SOPDT)",
+    );
+    await expect(page.getByLabel("Primary time constant τ₁ (s)")).toHaveValue(
+      "1",
+    );
+    await expect(page.getByLabel("Secondary time constant τ₂ (s)")).toHaveValue(
+      "0.5",
+    );
     await page.getByLabel("Process gain").fill("2.5");
     await page.getByRole("button", { name: "Start tune" }).click();
     await expect(page).toHaveURL(/\/runs\/1001$/);
@@ -448,6 +539,8 @@ test.describe("Demo mode contract", () => {
         "sim_noise",
         "sim_seed",
         "sim_tau",
+        "sim_tau2",
+        "sim_model",
         "tagname",
         "template",
       ].sort(),
@@ -459,7 +552,7 @@ test.describe("Demo mode contract", () => {
       process_type: "temperature_mixing",
       controller_type: "pid",
       cycles_skip: 1,
-      cycles_count: 2,
+      cycles_count: 1,
       noise_protection_secs: 0,
       direction: "reverse",
       pv_range_high: 100,
@@ -467,6 +560,8 @@ test.describe("Demo mode contract", () => {
       mv_range_high: 100,
       mv_range_low: 0,
       sim_gain: 2.5,
+      sim_model: "sopdt",
+      sim_tau2: 0.5,
     });
     expect(api.unexpectedPaths).toEqual([]);
 
@@ -519,8 +614,13 @@ test.describe("Demo mode contract", () => {
       page.getByRole("combobox", { name: "Controller type", exact: true }),
     ).toHaveValue("pid");
     await expect(page.getByLabel("Process gain")).toHaveValue("2.5");
-    await expect(page.getByLabel("Time constant τ (s)")).toHaveValue("0.5");
-    await expect(page.getByLabel("Dead time (s)")).toHaveValue("1");
+    await expect(page.getByLabel("Primary time constant τ₁ (s)")).toHaveValue(
+      "1",
+    );
+    await expect(page.getByLabel("Secondary time constant τ₂ (s)")).toHaveValue(
+      "0.5",
+    );
+    await expect(page.getByLabel("Dead time (s)")).toHaveValue("0.6");
     await expect(page.getByLabel("Initial PV")).toHaveValue("50");
     await expect(page.getByLabel("Initial MV")).toHaveValue("50");
     await expect(page.getByLabel("OPC DA server ProgID")).toHaveCount(0);
@@ -560,6 +660,8 @@ test.describe("Demo mode contract", () => {
         "sim_noise",
         "sim_seed",
         "sim_tau",
+        "sim_tau2",
+        "sim_model",
         "tagname",
         "template",
       ].sort(),
@@ -749,7 +851,12 @@ test.describe("Demo mode contract", () => {
     await expect(page.getByLabel("Cycles to count")).toHaveValue("3");
     await expect(page.getByLabel("Noise protection (s)")).toHaveValue("2");
     await expect(page.getByLabel("Process gain")).toHaveValue("2");
-    await expect(page.getByLabel("Time constant τ (s)")).toHaveValue("1.25");
+    await expect(page.getByLabel("Primary time constant τ₁ (s)")).toHaveValue(
+      "1.25",
+    );
+    await expect(page.getByLabel("Secondary time constant τ₂ (s)")).toHaveValue(
+      "0.5",
+    );
     await expect(page.getByLabel("Dead time (s)")).toHaveValue("0.75");
     await expect(page.getByLabel("Measurement noise")).toHaveValue("2");
     await expect(page.getByLabel("RNG seed")).toHaveValue("42");

@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::error::{ApiError, ErrorBody};
+use crate::routes::runs::SimulatorModel;
 use crate::state::AppState;
 
 const NEW_RUN_DRAFT_KEY: &str = "new_run_draft";
@@ -98,8 +99,10 @@ pub struct NewRunDraft {
     /// Draft-only source selectors for tag names and direction/range values.
     pub tag_sources: Option<DraftTagSources>,
     pub value_sources: Option<DraftValueSources>,
+    pub sim_model: Option<SimulatorModel>,
     pub sim_gain: Option<f32>,
     pub sim_tau: Option<f32>,
+    pub sim_tau2: Option<f32>,
     pub sim_dead_time: Option<f32>,
     pub sim_noise: Option<f32>,
     pub sim_seed: Option<u64>,
@@ -215,8 +218,10 @@ mod tests {
                 source_mv_range_low: None,
                 tag_sources: None,
                 value_sources: None,
+                sim_model: None,
                 sim_gain: None,
                 sim_tau: None,
+                sim_tau2: None,
                 sim_dead_time: None,
                 sim_noise: None,
                 sim_seed: None,

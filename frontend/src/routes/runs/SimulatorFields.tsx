@@ -28,11 +28,59 @@ function numericBounds(low: NumOrBlank, high: NumOrBlank) {
 }
 
 function SimulatorModelInfo({
+  form,
   simulatorCapabilities,
-}: Pick<SimulatorParameterProps, "simulatorCapabilities">) {
+}: Pick<SimulatorParameterProps, "form" | "simulatorCapabilities">) {
   const samplingDescription = simulatorCapabilities
     ? `The Demo uses a fixed ${simulatorCapabilities.defaults.poll_interval_ms} ms simulated step.`
     : "Full mode uses the configured [tuning].poll_interval_ms value.";
+
+  const model =
+    form.simModel === "sopdt"
+      ? {
+          name: "second-order-plus-dead-time (SOPDT)",
+          transfer: "G(s) = K · exp(−θs) / ((τ₁s + 1) · (τ₂s + 1))",
+          continuous: "τ₁ · dx/dt = −x + K · ΔMV;  τ₂ · d(ΔPV)/dt = −ΔPV + x",
+          update:
+            "x_next = a₁x + (1 − a₁)K·ΔMV;  PV_next = a₂·ΔPV + c·x + (1 − a₂ − c)K·ΔMV + PV₀",
+          parameters: [
+            ["K", "Process gain: steady-state PV change per unit MV change."],
+            ["τ₁", "Primary lag time constant."],
+            ["τ₂", "Secondary lag time constant."],
+            ["θ", "Dead time: MV samples delayed before affecting PV."],
+          ],
+          detail:
+            "a₁ = exp(−Δt/τ₁), a₂ = exp(−Δt/τ₂), and c is the exact zero-order-hold cross-coupling coefficient.",
+        }
+      : form.simModel === "integrating_sopdt"
+        ? {
+            name: "integrating second-order-plus-dead-time",
+            transfer: "G(s) = Kᵥ · exp(−θs) / (s · (τs + 1))",
+            continuous: "τ · dv/dt = −v + Kᵥ · ΔMV;  dPV/dt = v",
+            update:
+              "v_next = av + (1 − a)Kᵥ·ΔMV;  PV_next = PV + τ(1 − a)v + [Δt − τ(1 − a)]Kᵥ·ΔMV",
+            parameters: [
+              ["Kᵥ", "Velocity gain: PV ramp rate per unit MV change."],
+              ["τ", "Lag time constant before the integrating state."],
+              ["θ", "Dead time: MV samples delayed before affecting PV."],
+            ],
+            detail:
+              "a = exp(−Δt/τ). The integrator state is advanced independently from measurement noise.",
+          }
+        : {
+            name: "first-order-plus-dead-time (FOPDT)",
+            transfer: "G(s) = K · exp(−θs) / (τs + 1)",
+            continuous: "τ · dPV/dt = −(PV − PV₀) + K · (MV − MV₀)",
+            update:
+              "PV_next = PV · e^(−Δt/τ) + (1 − e^(−Δt/τ)) · (PV₀ − K · MV₀ + K · MV_delayed)",
+            parameters: [
+              ["K", "Process gain: PV change per unit MV change."],
+              ["τ", "Time constant: response speed after the delay."],
+              ["θ", "Dead time: MV samples delayed before affecting PV."],
+            ],
+            detail:
+              "The first-order lag uses the exact zero-order-hold solution for each simulated step.",
+          };
 
   return (
     <div
@@ -40,25 +88,26 @@ function SimulatorModelInfo({
       data-testid="simulator-model-info"
     >
       <h3 className="text-sm font-semibold text-slate-200">
-        Model used: first-order-plus-dead-time (FOPDT)
+        Model used: {model.name}
       </h3>
       <p className="mt-2 text-sm text-slate-400">
-        All current process categories use this same generic physical model.
-        Process type changes MRFT tuning correlations and parameter defaults; it
-        does not select a different simulated plant.
+        Process type selects a representative simulated plant and preset
+        parameters. These models are shown for demonstration only; MRFT also
+        works on higher-order, nonlinear, and real-world processes without
+        requiring a fitted model.
       </p>
 
       <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
         <div>
           <p className="font-medium text-slate-300">Transfer function</p>
           <code className="mt-1 block overflow-x-auto rounded bg-slate-900 px-3 py-2 text-xs text-emerald-300">
-            G(s) = K · exp(−θs) / (τs + 1)
+            {model.transfer}
           </code>
         </div>
         <div>
           <p className="font-medium text-slate-300">Continuous-time form</p>
           <code className="mt-1 block overflow-x-auto rounded bg-slate-900 px-3 py-2 text-xs text-emerald-300">
-            τ · dPV/dt = −(PV − PV₀) + K · (MV − MV₀)
+            {model.continuous}
           </code>
         </div>
       </div>
@@ -68,33 +117,28 @@ function SimulatorModelInfo({
           Exact update for each simulated step
         </p>
         <code className="mt-1 block overflow-x-auto rounded bg-slate-900 px-3 py-2 text-xs text-emerald-300">
-          PV_next = PV · e^(−Δt/τ) + (1 − e^(−Δt/τ)) · (PV₀ − K · MV₀ + K ·
-          MV_delayed)
+          {model.update}
         </code>
       </div>
 
-      <dl className="mt-4 grid gap-3 text-xs text-slate-400 sm:grid-cols-3">
-        <div>
-          <dt className="font-medium text-slate-200">K</dt>
-          <dd>Process gain: PV change per unit MV change.</dd>
-        </div>
-        <div>
-          <dt className="font-medium text-slate-200">τ</dt>
-          <dd>Time constant: response speed after the delay.</dd>
-        </div>
-        <div>
-          <dt className="font-medium text-slate-200">θ</dt>
-          <dd>Dead time: MV samples delayed before affecting PV.</dd>
-        </div>
+      <dl className="mt-4 grid gap-3 text-xs text-slate-400 sm:grid-cols-2">
+        {model.parameters.map(([symbol, description]) => (
+          <div key={symbol}>
+            <dt className="font-medium text-slate-200">{symbol}</dt>
+            <dd>{description}</dd>
+          </div>
+        ))}
       </dl>
 
       <p className="mt-4 text-xs text-slate-500">
         {samplingDescription} Dead time is represented by delaying MV through
         approximately ceil(θ / Δt) samples. Measurement noise is sampled
         uniformly from the configured range and added after the model update.
-        Simulator time advances without waiting on wall-clock time, and the RNG
-        seed makes noisy runs reproducible.
+        Simulator timestamps advance by one fixed step per sample; host
+        scheduling does not change those model-time gaps. The RNG seed makes
+        noisy runs reproducible.
       </p>
+      <p className="mt-2 text-xs text-slate-500">{model.detail}</p>
       <p className="mt-2 text-xs text-slate-500">
         MRFT drives the simulated MV directly. The separate VirtualPid helper is
         for closed-loop validation and is not used during a tune.
@@ -126,7 +170,11 @@ function SimulatorProcessFields({
   return (
     <>
       <NumberField
-        label="Process gain"
+        label={
+          form.simModel === "integrating_sopdt"
+            ? "Velocity gain Kᵥ"
+            : "Process gain"
+        }
         value={form.simGain}
         onChange={(value) => onChange("simGain", value)}
         min={limits?.sim_gain.min}
@@ -136,7 +184,13 @@ function SimulatorProcessFields({
         error={fieldError?.("simGain")}
       />
       <NumberField
-        label="Time constant τ (s)"
+        label={
+          form.simModel === "sopdt"
+            ? "Primary time constant τ₁ (s)"
+            : form.simModel === "integrating_sopdt"
+              ? "Lag time constant τ (s)"
+              : "Time constant τ (s)"
+        }
         value={form.simTau}
         onChange={(value) => onChange("simTau", value)}
         min={limits?.sim_tau.min}
@@ -144,6 +198,17 @@ function SimulatorProcessFields({
         step="any"
         error={fieldError?.("simTau")}
       />
+      {form.simModel === "sopdt" && (
+        <NumberField
+          label="Secondary time constant τ₂ (s)"
+          value={form.simTau2}
+          onChange={(value) => onChange("simTau2", value)}
+          min={limits?.sim_tau2.min}
+          max={limits?.sim_tau2.max}
+          step="any"
+          error={fieldError?.("simTau2")}
+        />
+      )}
       <NumberField
         label="Dead time (s)"
         value={form.simDeadTime}

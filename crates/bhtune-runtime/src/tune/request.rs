@@ -1,10 +1,13 @@
 use bhtune_core::{ControllerDirection, ControllerType, ProcessType, ResponseLevel, TagOverrides};
 use bhtune_db::models::TuneDriver;
+use bhtune_driver::SimulatorModel;
 
 /// Default simulator process gain used by every tune-request adapter.
 pub const DEFAULT_SIM_GAIN: f32 = 1.0;
 /// Default simulator process time constant in seconds.
 pub const DEFAULT_SIM_TAU: f32 = 2.0;
+/// Default secondary simulator time constant in seconds.
+pub const DEFAULT_SIM_TAU2: f32 = 1.0;
 /// Default simulator dead time in seconds.
 pub const DEFAULT_SIM_DEAD_TIME: f32 = 5.0;
 /// Default simulator measurement-noise amplitude.
@@ -113,8 +116,10 @@ pub struct TuneRequest {
     pub driver: DriverKind,
     pub bridge_host: Option<String>,
     pub server: Option<String>,
+    pub sim_model: SimulatorModel,
     pub sim_gain: f32,
     pub sim_tau: f32,
+    pub sim_tau2: Option<f32>,
     pub sim_dead_time: f32,
     pub sim_noise: f32,
     pub sim_seed: u64,
@@ -176,6 +181,14 @@ impl TryFrom<TuneRequest> for ValidatedTuneRequest {
         ] {
             validate_finite_f32(field, value)?;
         }
+        if let Some(value) = request.sim_tau2 {
+            validate_finite_f32("sim_tau2", value)?;
+            if request.sim_model != SimulatorModel::Sopdt {
+                return Err(TuneRequestValidationError::new(
+                    "'sim_tau2' is only supported with simulator model 'sopdt'",
+                ));
+            }
+        }
 
         for (field, value) in [
             ("pv_range_high", request.pv_range_high),
@@ -206,6 +219,7 @@ impl TryFrom<TuneRequest> for ValidatedTuneRequest {
 mod tests {
     use bhtune_core::{ControllerDirection, ControllerType, ProcessType, TagOverrides};
     use bhtune_db::models::TuneDriver;
+    use bhtune_driver::SimulatorModel;
 
     use super::{
         DEFAULT_SIM_DEAD_TIME, DEFAULT_SIM_GAIN, DEFAULT_SIM_INITIAL_VALUE, DEFAULT_SIM_NOISE,
@@ -226,8 +240,10 @@ mod tests {
             driver: DriverKind::Simulator,
             bridge_host: None,
             server: None,
+            sim_model: SimulatorModel::Fopdt,
             sim_gain: DEFAULT_SIM_GAIN,
             sim_tau: DEFAULT_SIM_TAU,
+            sim_tau2: None,
             sim_dead_time: DEFAULT_SIM_DEAD_TIME,
             sim_noise: DEFAULT_SIM_NOISE,
             sim_seed: DEFAULT_SIM_SEED,
@@ -328,6 +344,10 @@ mod tests {
         assert_invalid!("sim_dead_time", |request: &mut TuneRequest| {
             request.sim_dead_time = f32::NAN;
         });
+        assert_invalid!("sim_tau2", |request: &mut TuneRequest| {
+            request.sim_model = SimulatorModel::Sopdt;
+            request.sim_tau2 = Some(f32::INFINITY);
+        });
         assert_invalid!("sim_noise", |request: &mut TuneRequest| {
             request.sim_noise = f32::INFINITY;
         });
@@ -368,5 +388,17 @@ mod tests {
         });
         let error = ValidatedTuneRequest::try_from(request).unwrap_err();
         assert!(error.to_string().contains("process_variable"));
+    }
+
+    #[test]
+    fn validated_tune_request_rejects_tau2_for_non_sopdt_models() {
+        let mut request = valid_request();
+        request.sim_tau2 = Some(1.0);
+        assert_eq!(
+            ValidatedTuneRequest::try_from(request)
+                .unwrap_err()
+                .to_string(),
+            "'sim_tau2' is only supported with simulator model 'sopdt'"
+        );
     }
 }

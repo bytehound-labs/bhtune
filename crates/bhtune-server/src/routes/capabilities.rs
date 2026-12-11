@@ -2,23 +2,22 @@ use axum::http::{HeaderMap, header};
 use axum::{Json, Router, extract::State};
 use bhtune_core::{ControllerDirection, ControllerType, ProcessType, built_in_templates};
 use bhtune_runtime::config::{
-    DEMO_COOKIE_NAME, DEMO_CYCLES_COUNT_DEFAULT, DEMO_CYCLES_COUNT_MAX, DEMO_CYCLES_COUNT_MIN,
-    DEMO_CYCLES_SKIP_DEFAULT, DEMO_CYCLES_SKIP_MAX, DEMO_CYCLES_SKIP_MIN,
-    DEMO_NOISE_PROTECTION_SECS_DEFAULT, DEMO_NOISE_PROTECTION_SECS_MAX,
-    DEMO_NOISE_PROTECTION_SECS_MIN, DEMO_POLL_INTERVAL_MS, DEMO_RANGE_ENDPOINT_MAX,
-    DEMO_RANGE_ENDPOINT_MIN, DEMO_RANGE_HIGH, DEMO_RANGE_LOW, DEMO_RANGE_SPAN_MAX,
-    DEMO_RANGE_SPAN_MIN, DEMO_RELAY_AMP_DEFAULT, DEMO_RELAY_AMP_MAX, DEMO_RELAY_AMP_MIN,
-    DEMO_RUN_TIMEOUT_SECS, DEMO_SIM_DEAD_TIME_DEFAULT, DEMO_SIM_DEAD_TIME_MAX,
-    DEMO_SIM_DEAD_TIME_MIN, DEMO_SIM_GAIN_DEFAULT, DEMO_SIM_GAIN_MAX, DEMO_SIM_GAIN_MIN,
-    DEMO_SIM_INITIAL_VALUE_DEFAULT, DEMO_SIM_NOISE_DEFAULT, DEMO_SIM_NOISE_MAX_PV_SPAN_FRACTION,
-    DEMO_SIM_SEED_DEFAULT, DEMO_SIM_SEED_MAX, DEMO_SIM_TAU_DEFAULT, DEMO_SIM_TAU_MAX,
-    DEMO_SIM_TAU_MIN, DEMO_TAG_NAME, DEMO_TEMPLATE_NAME, DemoPolicy as RuntimeDemoPolicy,
-    ServerMode as RuntimeServerMode,
+    DEMO_COOKIE_NAME, DEMO_CYCLES_COUNT_MAX, DEMO_CYCLES_COUNT_MIN, DEMO_CYCLES_SKIP_MAX,
+    DEMO_CYCLES_SKIP_MIN, DEMO_NOISE_PROTECTION_SECS_MAX, DEMO_NOISE_PROTECTION_SECS_MIN,
+    DEMO_POLL_INTERVAL_MS, DEMO_RANGE_ENDPOINT_MAX, DEMO_RANGE_ENDPOINT_MIN, DEMO_RANGE_HIGH,
+    DEMO_RANGE_LOW, DEMO_RANGE_SPAN_MAX, DEMO_RANGE_SPAN_MIN, DEMO_RELAY_AMP_DEFAULT,
+    DEMO_RELAY_AMP_MAX, DEMO_RELAY_AMP_MIN, DEMO_RUN_TIMEOUT_SECS, DEMO_SIM_DEAD_TIME_MAX,
+    DEMO_SIM_DEAD_TIME_MIN, DEMO_SIM_GAIN_MAX, DEMO_SIM_GAIN_MIN, DEMO_SIM_INITIAL_VALUE_DEFAULT,
+    DEMO_SIM_NOISE_DEFAULT, DEMO_SIM_NOISE_MAX_PV_SPAN_FRACTION, DEMO_SIM_SEED_DEFAULT,
+    DEMO_SIM_SEED_MAX, DEMO_SIM_TAU_MAX, DEMO_SIM_TAU_MIN, DEMO_SIM_TAU2_MAX, DEMO_SIM_TAU2_MIN,
+    DEMO_TAG_NAME, DEMO_TEMPLATE_NAME, DemoPolicy as RuntimeDemoPolicy,
+    ServerMode as RuntimeServerMode, demo_process_preset, demo_process_presets,
 };
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::error::ApiError;
+use crate::routes::runs::SimulatorModel;
 use crate::state::AppState;
 
 /// Runtime server exposure mode. Full mode preserves the normal live-plant API; Demo mode is
@@ -195,8 +194,10 @@ pub struct DemoSimulatorDefaults {
     pub cycles_skip: u32,
     pub cycles_count: u32,
     pub noise_protection_secs: u32,
+    pub sim_model: SimulatorModel,
     pub sim_gain: f32,
     pub sim_tau: f32,
+    pub sim_tau2: Option<f32>,
     pub sim_dead_time: f32,
     pub sim_noise: f32,
     pub sim_seed: u64,
@@ -212,11 +213,25 @@ pub struct DemoSimulatorLimits {
     pub noise_protection_secs: IntegerBounds,
     pub sim_gain: FloatBounds,
     pub sim_tau: FloatBounds,
+    pub sim_tau2: FloatBounds,
     pub sim_dead_time: FloatBounds,
     pub sim_seed: IntegerBounds,
     pub range_endpoint: FloatBounds,
     pub range_span: FloatBounds,
     pub max_noise_fraction_of_pv_span: f32,
+}
+
+#[derive(Debug, Serialize, ToSchema, PartialEq)]
+pub struct DemoProcessPreset {
+    pub process_type: ProcessType,
+    pub sim_model: SimulatorModel,
+    pub sim_gain: f32,
+    pub sim_tau: f32,
+    pub sim_tau2: Option<f32>,
+    pub sim_dead_time: f32,
+    pub cycles_skip: u32,
+    pub cycles_count: u32,
+    pub noise_protection_secs: u32,
 }
 
 #[derive(Debug, Serialize, ToSchema, PartialEq)]
@@ -227,6 +242,7 @@ pub struct DemoSimulatorCapabilities {
     pub process_types: Vec<ProcessType>,
     pub controller_types: Vec<ControllerType>,
     pub compatibility: Vec<ProcessControllerCompatibility>,
+    pub process_presets: Vec<DemoProcessPreset>,
     pub defaults: DemoSimulatorDefaults,
     pub limits: DemoSimulatorLimits,
 }
@@ -333,11 +349,27 @@ fn compatibility() -> Vec<ProcessControllerCompatibility> {
 
 fn demo_simulator() -> DemoSimulatorCapabilities {
     let process_types = ProcessType::ALL.to_vec();
+    let default_process = demo_process_preset(ProcessType::Flow);
     DemoSimulatorCapabilities {
         template: DEMO_TEMPLATE_NAME.to_owned(),
         tag_name: DEMO_TAG_NAME.to_owned(),
         controller_types: ControllerType::ALL.to_vec(),
         compatibility: compatibility(),
+        process_presets: ProcessType::ALL
+            .into_iter()
+            .zip(demo_process_presets().iter().copied())
+            .map(|(process_type, preset)| DemoProcessPreset {
+                process_type,
+                sim_model: preset.model.into(),
+                sim_gain: preset.gain,
+                sim_tau: preset.tau,
+                sim_tau2: preset.tau2,
+                sim_dead_time: preset.dead_time,
+                cycles_skip: preset.cycles_skip,
+                cycles_count: preset.cycles_count,
+                noise_protection_secs: preset.noise_protection_secs,
+            })
+            .collect(),
         defaults: DemoSimulatorDefaults {
             tag_name: DEMO_TAG_NAME.to_owned(),
             template: DEMO_TEMPLATE_NAME.to_owned(),
@@ -356,12 +388,14 @@ fn demo_simulator() -> DemoSimulatorCapabilities {
             poll_interval_ms: DEMO_POLL_INTERVAL_MS,
             run_timeout_secs: DEMO_RUN_TIMEOUT_SECS,
             relay_amp: DEMO_RELAY_AMP_DEFAULT,
-            cycles_skip: DEMO_CYCLES_SKIP_DEFAULT,
-            cycles_count: DEMO_CYCLES_COUNT_DEFAULT,
-            noise_protection_secs: DEMO_NOISE_PROTECTION_SECS_DEFAULT,
-            sim_gain: DEMO_SIM_GAIN_DEFAULT,
-            sim_tau: DEMO_SIM_TAU_DEFAULT,
-            sim_dead_time: DEMO_SIM_DEAD_TIME_DEFAULT,
+            cycles_skip: default_process.cycles_skip,
+            cycles_count: default_process.cycles_count,
+            noise_protection_secs: default_process.noise_protection_secs,
+            sim_model: default_process.model.into(),
+            sim_gain: default_process.gain,
+            sim_tau: default_process.tau,
+            sim_tau2: default_process.tau2,
+            sim_dead_time: default_process.dead_time,
             sim_noise: DEMO_SIM_NOISE_DEFAULT,
             sim_seed: DEMO_SIM_SEED_DEFAULT,
             sim_initial_pv: DEMO_SIM_INITIAL_VALUE_DEFAULT,
@@ -393,6 +427,11 @@ fn demo_simulator() -> DemoSimulatorCapabilities {
             sim_tau: FloatBounds {
                 min: DEMO_SIM_TAU_MIN,
                 max: DEMO_SIM_TAU_MAX,
+                absolute_min: None,
+            },
+            sim_tau2: FloatBounds {
+                min: DEMO_SIM_TAU2_MIN,
+                max: DEMO_SIM_TAU2_MAX,
                 absolute_min: None,
             },
             sim_dead_time: FloatBounds {
@@ -563,6 +602,22 @@ mod tests {
             response.simulator.as_ref().unwrap().limits.sim_gain,
             FloatBounds {
                 min: 0.1,
+                max: 5.0,
+                absolute_min: None,
+            }
+        );
+        assert_eq!(
+            response.simulator.as_ref().unwrap().process_presets.len(),
+            ProcessType::ALL.len()
+        );
+        assert_eq!(
+            response.simulator.as_ref().unwrap().defaults.sim_model,
+            SimulatorModel::Fopdt
+        );
+        assert_eq!(
+            response.simulator.as_ref().unwrap().limits.sim_tau2,
+            FloatBounds {
+                min: 0.05,
                 max: 5.0,
                 absolute_min: None,
             }

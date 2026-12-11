@@ -33,6 +33,7 @@ const PROCESS_TYPES = new Set([
   "temperature_heat_exchange",
 ]);
 const CONTROLLER_TYPES = new Set(["p", "pi", "pid"]);
+const SIMULATOR_MODELS = new Set(["fopdt", "sopdt", "integrating_sopdt"]);
 const ACTION_KEYS = [
   "browse_opc",
   "cancel_run",
@@ -122,6 +123,21 @@ function finiteNumber(
   const value = source[key];
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError(`The server omitted the ${label}.${key} capability.`);
+  }
+  return value;
+}
+
+function optionalFiniteNumber(
+  source: Record<string, unknown>,
+  key: string,
+  label: string,
+) {
+  const value = source[key];
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new TypeError(
+      `The server returned an invalid ${label}.${key} value.`,
+    );
   }
   return value;
 }
@@ -370,6 +386,15 @@ function validateDemoSimulator(value: unknown) {
   );
   const simGain = finiteNumber(defaults, "sim_gain", "simulator.defaults");
   const simTau = finiteNumber(defaults, "sim_tau", "simulator.defaults");
+  const simModel = text(defaults, "sim_model", "simulator.defaults");
+  const simTau2 = optionalFiniteNumber(
+    defaults,
+    "sim_tau2",
+    "simulator.defaults",
+  );
+  if (!SIMULATOR_MODELS.has(simModel)) {
+    throw new Error("The server returned an invalid simulator model default.");
+  }
   const simDeadTime = finiteNumber(
     defaults,
     "sim_dead_time",
@@ -433,6 +458,10 @@ function validateDemoSimulator(value: unknown) {
     limits.sim_tau,
     "simulator.limits.sim_tau",
   );
+  const tau2Bounds = validateFloatBounds(
+    limits.sim_tau2,
+    "simulator.limits.sim_tau2",
+  );
   const deadTimeBounds = validateFloatBounds(
     limits.sim_dead_time,
     "simulator.limits.sim_dead_time",
@@ -477,6 +506,14 @@ function validateDemoSimulator(value: unknown) {
     throw new Error("The server returned unsafe simulator gain defaults.");
   }
   requireWithin(simTau, tauBounds, "sim_tau");
+  if (simModel === "sopdt") {
+    if (simTau2 === undefined) {
+      throw new Error("The SOPDT simulator default omitted sim_tau2.");
+    }
+    requireWithin(simTau2, tau2Bounds, "sim_tau2");
+  } else if (simTau2 !== undefined) {
+    throw new Error("A non-SOPDT simulator default included sim_tau2.");
+  }
   requireWithin(simDeadTime, deadTimeBounds, "sim_dead_time");
   requireWithin(simSeed, seedBounds, "sim_seed");
   for (const [range, label] of [
@@ -494,6 +531,78 @@ function validateDemoSimulator(value: unknown) {
     simNoise > (defaultPvRange.max - defaultPvRange.min) * maxNoiseFraction
   ) {
     throw new Error("The server returned unsafe simulator noise defaults.");
+  }
+
+  const processPresets = simulator.process_presets;
+  if (!Array.isArray(processPresets) || processPresets.length === 0) {
+    throw new Error("The server omitted simulator.process_presets.");
+  }
+  const presetProcesses = new Set<string>();
+  for (const [index, presetValue] of processPresets.entries()) {
+    const label = `simulator.process_presets[${index}]`;
+    const preset = record(presetValue, label);
+    const processType = text(preset, "process_type", label);
+    const model = text(preset, "sim_model", label);
+    const gain = finiteNumber(preset, "sim_gain", label);
+    const tau = finiteNumber(preset, "sim_tau", label);
+    const tau2 = optionalFiniteNumber(preset, "sim_tau2", label);
+    const deadTime = finiteNumber(preset, "sim_dead_time", label);
+    const skip = nonNegativeInteger(preset, "cycles_skip", label);
+    const count = positiveInteger(preset, "cycles_count", label);
+    const noiseProtection = nonNegativeInteger(
+      preset,
+      "noise_protection_secs",
+      label,
+    );
+    if (
+      !processTypes.includes(processType) ||
+      !SIMULATOR_MODELS.has(model) ||
+      presetProcesses.has(processType)
+    ) {
+      throw new Error("The server returned contradictory process presets.");
+    }
+    requireWithin(gain, gainBounds, `${label}.sim_gain`);
+    requireWithin(tau, tauBounds, `${label}.sim_tau`);
+    requireWithin(deadTime, deadTimeBounds, `${label}.sim_dead_time`);
+    requireWithin(skip, cyclesSkipBounds, `${label}.cycles_skip`);
+    requireWithin(count, cyclesCountBounds, `${label}.cycles_count`);
+    requireWithin(
+      noiseProtection,
+      noiseProtectionBounds,
+      `${label}.noise_protection_secs`,
+    );
+    if (model === "sopdt") {
+      if (tau2 === undefined) {
+        throw new Error(`The server omitted ${label}.sim_tau2.`);
+      }
+      requireWithin(tau2, tau2Bounds, `${label}.sim_tau2`);
+    } else if (tau2 !== undefined) {
+      throw new Error(`The server returned an invalid ${label}.sim_tau2.`);
+    }
+    presetProcesses.add(processType);
+  }
+  if (processTypes.some((processType) => !presetProcesses.has(processType))) {
+    throw new Error("The server omitted a Demo process preset.");
+  }
+  const defaultPreset = processPresets.find(
+    (presetValue) =>
+      record(presetValue, "simulator.process_presets default").process_type ===
+      processTypes[0],
+  ) as Record<string, unknown> | undefined;
+  if (
+    !defaultPreset ||
+    defaultPreset.sim_model !== simModel ||
+    defaultPreset.sim_gain !== simGain ||
+    defaultPreset.sim_tau !== simTau ||
+    defaultPreset.sim_tau2 !== (simTau2 ?? null) ||
+    defaultPreset.sim_dead_time !== simDeadTime ||
+    defaultPreset.cycles_skip !== cyclesSkip ||
+    defaultPreset.cycles_count !== cyclesCount ||
+    defaultPreset.noise_protection_secs !== noiseProtectionSecs
+  ) {
+    throw new Error(
+      "The server returned contradictory Demo simulator defaults and process presets.",
+    );
   }
   return simulator as unknown as SimulatorCapabilities;
 }

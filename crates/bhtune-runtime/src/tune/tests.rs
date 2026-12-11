@@ -4,7 +4,7 @@ use std::time::Duration;
 use bhtune_core::{
     Action, ControllerDirection, DcsTemplate, InitialReadings, LoopConfig, LoopTags, MrftEngine,
     MrftState, ProcessType, PvRange, ResponseLevel, TagOrValue, TagOverrides, Tick,
-    TuningResultStatus, lookup,
+    TuningResultStatus, calculate_all_checked, lookup,
 };
 use bhtune_db::SqlitePool;
 use bhtune_db::models::{
@@ -137,6 +137,149 @@ fn timing_for_args(args: &TuneRequest) -> PollTimingAccumulator {
         DriverKind::Simulator => TimingBasis::SimulatedFixedStep,
     };
     PollTimingAccumulator::new(basis, args.poll_interval_ms)
+}
+
+#[tokio::test]
+async fn every_demo_process_preset_completes_mrft_for_each_allowed_controller() {
+    let template = yokogawa_template();
+    for process_type in ProcessType::ALL {
+        let preset = crate::config::demo_process_preset(process_type);
+        for controller_type in ControllerType::ALL {
+            if !controller_type.is_allowed_for(process_type) {
+                continue;
+            }
+            let args = TuneRequest {
+                tagname: "Simulator demo".to_owned(),
+                template: "Yokogawa CentumVP".to_owned(),
+                process_type,
+                controller_type,
+                relay_amp: crate::config::DEMO_RELAY_AMP_DEFAULT,
+                cycles_skip: Some(preset.cycles_skip),
+                cycles_count: Some(preset.cycles_count),
+                noise_protection_secs: Some(preset.noise_protection_secs),
+                driver: DriverKind::Simulator,
+                bridge_host: None,
+                server: None,
+                sim_model: preset.model,
+                sim_gain: preset.gain,
+                sim_tau: preset.tau,
+                sim_tau2: preset.tau2,
+                sim_dead_time: preset.dead_time,
+                sim_noise: 0.0,
+                sim_seed: 0,
+                sim_initial_pv: 50.0,
+                sim_initial_mv: 50.0,
+                pv_range_high: Some(100.0),
+                pv_range_low: Some(0.0),
+                mv_range_high: Some(100.0),
+                mv_range_low: Some(0.0),
+                direction: Some(ControllerDirection::Reverse),
+                tag_overrides: None,
+                notes: None,
+                yes: false,
+                write_pid: None,
+                mrft_delay: 0,
+                poll_interval_ms: crate::config::DEMO_POLL_INTERVAL_MS,
+                timeout_secs: crate::config::DEMO_RUN_TIMEOUT_SECS,
+                op_timeout_secs: 30,
+                restore_timeout_secs: 30,
+            };
+            let driver = crate::driver::build_with_poll_interval(
+                &args,
+                crate::config::DEMO_POLL_INTERVAL_MS,
+            )
+            .await
+            .unwrap();
+            let config = LoopConfig {
+                process_type,
+                controller_type,
+                relay_amp_percent: args.relay_amp,
+                num_cycles_skip: preset.cycles_skip,
+                num_cycles_count: preset.cycles_count,
+                noise_protection_secs: preset.noise_protection_secs,
+                mrft_delay_secs: 0,
+            };
+            let initial = InitialReadings {
+                pv_ini: 50.0,
+                mv_ini: 50.0,
+                mv_range_low: 0.0,
+                mv_range_high: 100.0,
+            };
+            let started = Utc::now();
+            let mut engine = MrftEngine::new(
+                config,
+                ControllerDirection::Reverse,
+                lookup(process_type, controller_type, ResponseLevel::Moderate).beta,
+                initial,
+                started,
+            );
+            let mut completion = None;
+            for tick_index in 0..=150 {
+                let values = driver.read(&[SIMULATOR_PV_TAG.to_owned()]).await.unwrap();
+                let pv = values[0].value.parse::<f32>().unwrap();
+                let tick = Tick {
+                    time: started
+                        + chrono::Duration::milliseconds(
+                            (crate::config::DEMO_POLL_INTERVAL_MS as i64) * tick_index as i64,
+                        ),
+                    pv,
+                };
+                for action in engine.step(tick) {
+                    match action {
+                        Action::WriteMv(value) => {
+                            driver
+                                .write(&SIMULATOR_MV_TAG.to_owned(), TagWrite::Float(value))
+                                .await
+                                .unwrap();
+                        }
+                        complete @ Action::Complete { .. } => {
+                            completion = Some(complete);
+                            break;
+                        }
+                    }
+                }
+                if completion.is_some() {
+                    break;
+                }
+            }
+            let Action::Complete {
+                peaks,
+                troughs,
+                switch_times,
+                mv_sign_init,
+            } = completion.unwrap_or_else(|| {
+                panic!("{process_type:?}/{controller_type:?} did not complete within 30 s")
+            })
+            else {
+                unreachable!("completion is an Action::Complete")
+            };
+            let results = calculate_all_checked(
+                &peaks,
+                &troughs,
+                &switch_times,
+                mv_sign_init,
+                ControllerDirection::Reverse,
+                config,
+                PvRange::new(100.0, 0.0).unwrap(),
+                &template,
+            );
+            assert!(
+                results
+                    .iter()
+                    .all(|result| result.status == TuningResultStatus::Valid),
+                "{process_type:?}/{controller_type:?} produced invalid results"
+            );
+            let period = (*switch_times.last().unwrap() - *switch_times.first().unwrap())
+                .num_milliseconds() as f32
+                / (switch_times.len() - 1) as f32
+                * 2.0;
+            assert!(
+                period / crate::config::DEMO_POLL_INTERVAL_MS as f32 >= 6.0,
+                "{process_type:?}/{controller_type:?} sampled only {:.1} times per period",
+                period / crate::config::DEMO_POLL_INTERVAL_MS as f32
+            );
+        }
+    }
 }
 
 #[test]
@@ -315,8 +458,10 @@ fn fast_simulator_args() -> TuneRequest {
         driver: DriverKind::Simulator,
         bridge_host: None,
         server: None,
+        sim_model: bhtune_driver::SimulatorModel::Fopdt,
         sim_gain: 1.0,
         sim_tau: 0.01,
+        sim_tau2: None,
         sim_dead_time: 0.025,
         sim_noise: 0.0,
         sim_seed: 0,

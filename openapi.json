@@ -2609,6 +2609,61 @@
           }
         }
       },
+      "DemoProcessPreset": {
+        "type": "object",
+        "required": [
+          "process_type",
+          "sim_model",
+          "sim_gain",
+          "sim_tau",
+          "sim_dead_time",
+          "cycles_skip",
+          "cycles_count",
+          "noise_protection_secs"
+        ],
+        "properties": {
+          "cycles_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "cycles_skip": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "noise_protection_secs": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "process_type": {
+            "$ref": "#/components/schemas/ProcessType"
+          },
+          "sim_dead_time": {
+            "type": "number",
+            "format": "float"
+          },
+          "sim_gain": {
+            "type": "number",
+            "format": "float"
+          },
+          "sim_model": {
+            "$ref": "#/components/schemas/SimulatorModel"
+          },
+          "sim_tau": {
+            "type": "number",
+            "format": "float"
+          },
+          "sim_tau2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          }
+        }
+      },
       "DemoQuotas": {
         "type": "object",
         "required": [
@@ -2749,6 +2804,7 @@
           "process_types",
           "controller_types",
           "compatibility",
+          "process_presets",
           "defaults",
           "limits"
         ],
@@ -2770,6 +2826,12 @@
           },
           "limits": {
             "$ref": "#/components/schemas/DemoSimulatorLimits"
+          },
+          "process_presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemoProcessPreset"
+            }
           },
           "process_types": {
             "type": "array",
@@ -2806,6 +2868,7 @@
           "cycles_skip",
           "cycles_count",
           "noise_protection_secs",
+          "sim_model",
           "sim_gain",
           "sim_tau",
           "sim_dead_time",
@@ -2872,6 +2935,9 @@
             "type": "number",
             "format": "float"
           },
+          "sim_model": {
+            "$ref": "#/components/schemas/SimulatorModel"
+          },
           "sim_noise": {
             "type": "number",
             "format": "float"
@@ -2883,6 +2949,13 @@
           },
           "sim_tau": {
             "type": "number",
+            "format": "float"
+          },
+          "sim_tau2": {
+            "type": [
+              "number",
+              "null"
+            ],
             "format": "float"
           },
           "tag_name": {
@@ -2902,6 +2975,7 @@
           "noise_protection_secs",
           "sim_gain",
           "sim_tau",
+          "sim_tau2",
           "sim_dead_time",
           "sim_seed",
           "range_endpoint",
@@ -2941,6 +3015,9 @@
             "$ref": "#/components/schemas/IntegerBounds"
           },
           "sim_tau": {
+            "$ref": "#/components/schemas/FloatBounds"
+          },
+          "sim_tau2": {
             "$ref": "#/components/schemas/FloatBounds"
           }
         }
@@ -3681,6 +3758,16 @@
             ],
             "format": "float"
           },
+          "sim_model": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SimulatorModel"
+              }
+            ]
+          },
           "sim_noise": {
             "type": [
               "number",
@@ -3697,6 +3784,13 @@
             "minimum": 0
           },
           "sim_tau": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          },
+          "sim_tau2": {
             "type": [
               "number",
               "null"
@@ -5026,6 +5120,14 @@
           "demo"
         ]
       },
+      "SimulatorModel": {
+        "type": "string",
+        "enum": [
+          "fopdt",
+          "sopdt",
+          "integrating_sopdt"
+        ]
+      },
       "StartRunRequest": {
         "type": "object",
         "description": "The bodies of `POST /api/runs` and `POST /api/runs/preflight` contain the per-run tune\ninputs. Operational timing values are intentionally absent: both preparation and preflight\nresolve them from the global `[tuning]` configuration, just as they are for a CLI invocation.\nEvery field that has a CLI default (`--sim-gain`, etc.) repeats that exact default here via\n`#[serde(default = \"...\")]`, so an HTTP caller that omits a field gets identical behavior to a\nCLI invocation that omits the matching flag. `Option<T>` fields need no `#[serde(default)]`\nof their own -- serde already treats a missing key as `None` for an `Option` field.\n\nAlso derives `Serialize` so the exact same type can serve as `GET /api/runs/last-request`'s\nresponse (`ui-prefill-last-run`, in `routes::history::last_request`): that endpoint parses\na run's stored `request_json` straight into a `StartRunRequest` rather than duplicating\nits ~30 fields into a second struct, giving a \"what you `GET` is exactly what you'd `POST`\nto repeat it\" symmetry in both the Rust types and the generated OpenAPI schema. This is\nsafe precisely because `request_json` is *already* built to this exact shape -- the\nruntime's `RequestSnapshot` serializes the same transport-neutral request fields.",
@@ -5164,6 +5266,10 @@
             "format": "float",
             "description": "Simulator initial PV (`driver: \"simulator\"` only)."
           },
+          "sim_model": {
+            "$ref": "#/components/schemas/SimulatorModel",
+            "description": "Physical model used by the simulator (`driver: \"simulator\"` only)."
+          },
           "sim_noise": {
             "type": "number",
             "format": "float",
@@ -5179,6 +5285,14 @@
             "type": "number",
             "format": "float",
             "description": "Simulator process time constant, in seconds (`driver: \"simulator\"` only)."
+          },
+          "sim_tau2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float",
+            "description": "Secondary time constant for the SOPDT simulator model, in seconds."
           },
           "tag_overrides": {
             "oneOf": [
