@@ -30,17 +30,20 @@ are used on run-detail pages.
 
 {/* web-ui-screenshot: full-tune-simulator */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=9e827f949328">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=9e827f949328" alt="Full mode Simulator New Tune form with live-plant fields disabled" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=47814750fffd">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=47814750fffd" alt="Full mode Simulator New Tune form with live-plant fields disabled" />
   </a>
   <figcaption>Simulator mode disables only controls that require live equipment; process ranges, direction, MRFT parameters, and the template remain active.</figcaption>
 </figure>
 
 The **Test parameters** section shows process-type defaults for cycles to skip, cycles to count,
 and noise protection. Changing process type replaces those three values; **Reset process
-defaults** restores them without changing unrelated tune settings. Installation-wide MRFT
-delay, poll interval, operation timeout, whole-run timeout, and restore timeout are managed on
-the [Configuration](templates-and-configuration.md#configuration) page.
+defaults** restores them without changing unrelated tune settings. Noise protection is the
+minimum holdoff between relay switches, not a PV sample filter. Excessive process noise can
+cause false or incorrect relay switches and lead to unreliable PID calculations.
+Installation-wide MRFT delay, poll interval, operation timeout, whole-run timeout, and restore
+timeout are managed on the [Configuration](templates-and-configuration.md#configuration)
+page.
 
 ## OPC DA connection and mapping
 
@@ -64,8 +67,8 @@ Double-clicking a leaf performs the same quality-checked selection as **Select t
 
 {/* web-ui-screenshot: full-tune-opc */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=c592b7803929">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=c592b7803929" alt="Full mode OPC DA New Tune form showing connection, test parameters, and Loop mapping" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=a32240942399">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=a32240942399" alt="Full mode OPC DA New Tune form showing connection, test parameters, and Loop mapping" />
   </a>
   <figcaption>OPC DA mode exposes the live connection and mapping controls that the simulator disables.</figcaption>
 </figure>
@@ -86,24 +89,24 @@ starts. The endpoint and action are not available in Demo mode.
 
 {/* web-ui-screenshot: full-preflight-report */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=d5e495095860">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=d5e495095860" alt="Full mode read-only tune readiness report showing individual checks and OPC tag reads" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=b7054ef9b6c4">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=b7054ef9b6c4" alt="Full mode read-only tune readiness report showing individual checks and OPC tag reads" />
   </a>
   <figcaption>The report presents runtime checks and read-only OPC values without starting a tune or changing the controller.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-opc-server-picker */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=0a9c6bd1c701">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=0a9c6bd1c701" alt="BHTune OPC DA server discovery modal listing available server ProgIDs" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=7e3886887bfa">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=7e3886887bfa" alt="BHTune OPC DA server discovery modal listing available server ProgIDs" />
   </a>
   <figcaption>Server discovery is on demand and fills the ProgID field when an engineer selects a listed OPC DA server.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-opc-tag-browser */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=7bc138ffa6cd">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=7bc138ffa6cd" alt="BHTune hierarchical OPC tag browser with a selected tag and a successful quality read" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=8eecc239e7ab">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=8eecc239e7ab" alt="BHTune hierarchical OPC tag browser with a selected tag and a successful quality read" />
   </a>
   <figcaption>The tag browser expands one level at a time and reads the originally selected item before it is mapped into the loop.</figcaption>
 </figure>
@@ -136,8 +139,8 @@ available after the index is removed.
 
 {/* web-ui-screenshot: full-opc-search-index-delete-confirmation */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=d9a227d3ab12">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=d9a227d3ab12" alt="BHTune failed OPC search-index deletion confirmation with an inline retry error" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=9aac7ffc825f">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=9aac7ffc825f" alt="BHTune failed OPC search-index deletion confirmation with an inline retry error" />
   </a>
   <figcaption>A failed index deletion keeps the exact confirmation copy open and retryable; the underlying index state is unchanged until the retry succeeds.</figcaption>
 </figure>
@@ -162,8 +165,8 @@ not a second source of truth.
 
 {/* web-ui-screenshot: full-opc-tag-applied */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=08774a132794">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=08774a132794" alt="BHTune New Tune form showing Area01.FIC101.PV after selecting Area01.FIC101.OUT in the OPC browser" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=11352d53e2ee">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=11352d53e2ee" alt="BHTune New Tune form showing Area01.FIC101.PV after selecting Area01.FIC101.OUT in the OPC browser" />
   </a>
   <figcaption>After selection, the Tag name and Loop mapping preview show the template's PV suffix applied to the browsed path.</figcaption>
 </figure>

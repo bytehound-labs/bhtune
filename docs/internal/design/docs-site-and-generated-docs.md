@@ -197,6 +197,17 @@ no config changes were needed to go live. Release-time snapshot generation is im
 `scripts/sync_docs_version.py`; the first snapshot remains intentionally deferred until the
 first stable release so the site does not expose a meaningless single-version selector.
 
+The Web UI's **Docs** link uses the server's existing `/api/health` version and points to the
+stable resolver page `/version?v=<version>`. The resolver reads `website/versions.json` from
+Docusaurus `customFields`; it never asks a running binary to predict the site's current
+`lastVersion`. A currently published newest version resolves to the unversioned root, an older
+retained snapshot resolves to its `/version/` prefix, and a prerelease or runtime newer than the
+published site resolves to `/next/`. Stable versions older than the site's three-release
+retention window render a no-index fallback to the exact `v<version>/docs` Git tag. Page query
+values use a static allowlist and all version inputs are SemVer-validated, so the resolver cannot
+become an open redirect. This preserves correct documentation navigation for old installed
+binaries after Docusaurus changes which version occupies the root route.
+
 ## `docs-api-rustdoc`: publishing the Rust API reference
 
 `cargo doc --workspace --no-deps --all-features` output is published under `/api/` on the

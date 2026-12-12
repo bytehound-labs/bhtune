@@ -4,13 +4,14 @@ import { apiClient } from "../api/client";
 import { toApiError } from "../api/errors";
 import { useTheme } from "../useTheme";
 import type { AppCapabilities } from "../api/capabilities";
+import { docsUrlForVersion } from "../lib/docs";
 
 /**
  * Polls the server liveness endpoint and exposes its state as a compact, hoverable indicator.
  * This checks BHTune's HTTP service only; it does not test OPC DA or another process driver.
  */
-function HealthIndicator() {
-  const health = useQuery({
+function useHealth() {
+  return useQuery({
     queryKey: ["health"],
     queryFn: async () => {
       const { data, error, response } = await apiClient.GET("/api/health");
@@ -19,7 +20,13 @@ function HealthIndicator() {
     },
     refetchInterval: 5000,
   });
+}
 
+function HealthIndicator({
+  health,
+}: {
+  readonly health: ReturnType<typeof useHealth>;
+}) {
   const status = getHealthStatus(health.isPending, health.isError);
 
   return (
@@ -133,6 +140,7 @@ export function AppLayout({
 }: {
   readonly capabilities: AppCapabilities;
 }) {
+  const health = useHealth();
   // `/runs/new` (the "Tune" nav item) is a descendant of `/runs`, so NavLink's default
   // prefix-based active matching would highlight "History" too whenever the user is
   // starting a new tune. Override History's active state to explicitly exclude that one
@@ -182,8 +190,32 @@ export function AppLayout({
             </nav>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 min-[1025px]:justify-end">
+            <a
+              href={docsUrlForVersion(health.data?.version)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500"
+              title={
+                health.data
+                  ? `Documentation for BHTune v${health.data.version}`
+                  : "BHTune documentation"
+              }
+            >
+              Docs
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                className="h-3.5 w-3.5"
+              >
+                <path d="M11 4h5v5M9 11l7-7M15 11v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4" />
+              </svg>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
             <ThemeToggle />
-            <HealthIndicator />
+            <HealthIndicator health={health} />
           </div>
         </div>
       </header>
