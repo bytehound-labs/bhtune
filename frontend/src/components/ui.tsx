@@ -487,19 +487,15 @@ function FieldFeedback({
   hintId,
   error,
   errorId,
-  warning,
-  warningId,
   className = "",
 }: {
   readonly hint?: string;
   readonly hintId?: string;
   readonly error?: string;
   readonly errorId?: string;
-  readonly warning?: string;
-  readonly warningId?: string;
   readonly className?: string;
 }) {
-  if (!hint && !error && !warning) return null;
+  if (!hint && !error) return null;
   return (
     <div className={`mt-1 space-y-1 ${className}`}>
       {hint && (
@@ -510,11 +506,6 @@ function FieldFeedback({
       {error && (
         <span id={errorId} className="block text-xs text-red-300">
           {error}
-        </span>
-      )}
-      {warning && (
-        <span id={warningId} className="block text-xs text-amber-300">
-          {warning}
         </span>
       )}
     </div>
@@ -587,7 +578,6 @@ export function NumberField({
   required = false,
   placeholder,
   hint,
-  warning,
   step,
   min,
   max,
@@ -601,7 +591,6 @@ export function NumberField({
   readonly required?: boolean;
   readonly placeholder?: string;
   readonly hint?: string;
-  readonly warning?: string;
   readonly step?: number | string;
   readonly min?: number;
   readonly max?: number;
@@ -613,7 +602,6 @@ export function NumberField({
   const visibleError = disabled ? undefined : error;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = visibleError ? `${id}-error` : undefined;
-  const warningId = warning ? `${id}-warning` : undefined;
   return (
     <div className={`block ${full ? "sm:col-span-2" : ""}`}>
       <label
@@ -639,7 +627,7 @@ export function NumberField({
         disabled={disabled}
         aria-invalid={visibleError ? true : undefined}
         aria-describedby={
-          [hintId, errorId, warningId].filter(Boolean).join(" ") || undefined
+          [hintId, errorId].filter(Boolean).join(" ") || undefined
         }
         onChange={(e) =>
           onChange(e.target.value === "" ? "" : e.target.valueAsNumber)
@@ -651,8 +639,6 @@ export function NumberField({
         hintId={hintId}
         error={visibleError}
         errorId={errorId}
-        warning={warning}
-        warningId={warningId}
       />
     </div>
   );

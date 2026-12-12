@@ -37,13 +37,13 @@ describe("ErrorBanner", () => {
 });
 
 describe("NumberField", () => {
-  it("exposes warning text as part of its accessible description", () => {
+  it("exposes hint text as part of its accessible description", () => {
     render(
       <NumberField
         label="Noise protection (s)"
         value={3}
         onChange={() => undefined}
-        warning="Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters."
+        hint="Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters."
       />,
     );
 
@@ -52,12 +52,12 @@ describe("NumberField", () => {
       description:
         "Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters.",
     });
-    const warningId = input.getAttribute("aria-describedby");
+    const hintId = input.getAttribute("aria-describedby");
 
-    expect(warningId).toBeDefined();
-    expect(warningId?.endsWith("-warning")).toBe(true);
-    expect(document.getElementById(warningId ?? "")?.classList).toContain(
-      "text-amber-300",
+    expect(hintId).toBeDefined();
+    expect(hintId?.endsWith("-hint")).toBe(true);
+    expect(document.getElementById(hintId ?? "")?.classList).toContain(
+      "text-slate-500",
     );
   });
 

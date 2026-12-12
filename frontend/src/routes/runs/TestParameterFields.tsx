@@ -108,7 +108,7 @@ export function TestParameterFields({
             min={0}
             step={1}
             error={fieldError("noiseProtectionSecs")}
-            warning="Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters."
+            hint="Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters."
           />
           <div className="flex items-start pt-5">
             <Button onClick={onResetProcessDefaults}>
