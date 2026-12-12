@@ -18,7 +18,6 @@
       },
     },
     "website": {
-      "entry": ["src/lib/docsVersionResolver.test.mjs"],
       "ignoreDependencies": ["@easyops-cn/docusaurus-search-local"],
       "ignoreIssues": {
         "docusaurus.config.ts": ["unlisted"],

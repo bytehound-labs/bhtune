@@ -41,6 +41,7 @@ every PR.
 | `pnpm run build`        | Type-check, build the static site into `build/`, and enforce the link/anchor drift gate. |
 | `pnpm run serve`        | Serve an already-built `build/` directory locally.                                       |
 | `pnpm run typecheck`    | Type-check only (`tsc`), no build.                                                       |
+| `pnpm run test`         | Test runtime-version to Docusaurus documentation-route resolution.                       |
 | `pnpm run lint`         | Lint with [oxlint](https://oxc.rs/).                                                     |
 | `pnpm run format:check` | Check formatting with Prettier (`pnpm exec prettier --write .` to fix).                  |
 
