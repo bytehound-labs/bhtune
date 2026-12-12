@@ -31,10 +31,10 @@
         "docs/guides/web-ui/overview.md",
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "86b75025b5e8038e30b5aedda21b2e167da28e7c2c5d7d7a930a8629b7755d90",
+      "sha256": "a91dea754f1bd2a1c6660b8225cd43e8c977107406293274a89fe8459050ea0b",
       "width": 1440,
       "height": 2463,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=86b75025b5e8"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=a91dea754f1b"
     },
     {
       "id": "full-tune-opc",
@@ -53,10 +53,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "90c8c2a2c2eb537d169299f4d0b3e521d147fa6d3c98254cc89ddfe7c3ae313a",
+      "sha256": "a6cceb2e20b796638cd17cd8696bfdafc0dcaa13be2d343d3bcd31a10e8cf7aa",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=90c8c2a2c2eb"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=a6cceb2e20b7"
     },
     {
       "id": "full-preflight-report",
@@ -72,10 +72,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "0a341b031d9ebd9fcc29c22764f89d2b19ddd35deb2034d3b1f567e8f7a30ea2",
+      "sha256": "825827110f7dede28a0928fd2c6d1956ae53cfc5389100a8a789fc64acebdcc2",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=0a341b031d9e"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=825827110f7d"
     },
     {
       "id": "full-opc-server-picker",
@@ -92,10 +92,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "a92df458566d07d3a56f3f637905e1074b64599c2360ae9d4936164e63c1a753",
+      "sha256": "faa003b596558e27c363e5675f254f956a508679568d9532ad0535a962c8ca70",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=a92df458566d"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=faa003b59655"
     },
     {
       "id": "full-opc-tag-browser",
@@ -113,10 +113,10 @@
         "docs/guides/web-ui/starting-a-tune.md",
         "docs/dcs-templates.md"
       ],
-      "sha256": "355050c6247f64aef5fe66b6865cfeb44e991bfa9cd8d6276c9932f862bb1d22",
+      "sha256": "8fd0c5ec0baf1ffa37c19f6cf5e519187af31811a334a2177766dee0cdb10b19",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=355050c6247f"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=8fd0c5ec0baf"
     },
     {
       "id": "full-opc-tag-applied",
@@ -134,10 +134,10 @@
         "docs/guides/web-ui/starting-a-tune.md",
         "docs/dcs-templates.md"
       ],
-      "sha256": "0b749ed40a0abedd1dcadeeb47f42cbc036e5f35af4a92aec948c696c7d31620",
+      "sha256": "5d232e67b02e7e11013ceb467183d9b425b89edca3c1dd984129dc74c57d0457",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=0b749ed40a0a"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=5d232e67b02e"
     },
     {
       "id": "full-opc-search-index-delete-confirmation",
@@ -155,10 +155,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "abf86758c4b71e68ae6033a08dc28ef599c834e4c8909183f93c8d4ff03e7e3c",
+      "sha256": "c711107472107efcef8061fe3e083b330f04c70d51c4c6df561135e5e063594e",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=abf86758c4b7"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=c71110747210"
     },
     {
       "id": "full-history",

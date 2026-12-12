@@ -44,8 +44,8 @@ to open-loop step testing.
 ## Where to go next
 
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=86b75025b5e8">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=86b75025b5e8" alt="BHTune New Tune screen in Full mode with the Simulator driver selected" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=a91dea754f1b">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=a91dea754f1b" alt="BHTune New Tune screen in Full mode with the Simulator driver selected" />
   </a>
   <figcaption>The browser starts on the New Tune screen; the visual reference covers the complete Full and Demo workflow.</figcaption>
 </figure>
