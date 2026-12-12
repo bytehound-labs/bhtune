@@ -35,6 +35,14 @@ export function LoopMappingSection({
       .length +
     Object.values(form.valueSources).filter((source) => source !== "tag")
       .length;
+  const overrideClass =
+    overrides > 0
+      ? "border-amber-700 bg-amber-950/50 text-amber-300"
+      : "border-slate-700 bg-slate-900 text-slate-400";
+  let overrideLabel = "Template defaults";
+  if (overrides > 0) {
+    overrideLabel = `${overrides} override${overrides === 1 ? "" : "s"}`;
+  }
   return (
     <FormSection
       title="Loop mapping"
@@ -44,15 +52,9 @@ export function LoopMappingSection({
       documentationId="new-tune.loop-mapping"
       trailing={
         <span
-          className={`rounded-full border px-2 py-0.5 text-xs font-medium normal-case tracking-normal ${
-            overrides > 0
-              ? "border-amber-700 bg-amber-950/50 text-amber-300"
-              : "border-slate-700 bg-slate-900 text-slate-400"
-          }`}
+          className={`rounded-full border px-2 py-0.5 text-xs font-medium normal-case tracking-normal ${overrideClass}`}
         >
-          {overrides > 0
-            ? `${overrides} override${overrides === 1 ? "" : "s"}`
-            : "Template defaults"}
+          {overrideLabel}
         </span>
       }
     >
