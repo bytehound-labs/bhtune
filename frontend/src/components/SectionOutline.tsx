@@ -65,6 +65,14 @@ function SectionOutline({
         );
       if (visibleElements.length === 0) return;
 
+      const atPageBottom =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 2;
+      if (atPageBottom) {
+        setActiveId(visibleElements.at(-1)!.id);
+        return;
+      }
+
       const threshold = 112;
       const passed = visibleElements.filter(
         ({ element }) => element.getBoundingClientRect().top <= threshold,

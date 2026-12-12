@@ -46,4 +46,37 @@ describe("PageWithOutline", () => {
       .closest("details");
     expect(target?.style.scrollMarginTop).toBe("7rem");
   });
+
+  it("marks the final visible section active at the document bottom", () => {
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: 900,
+    });
+    Object.defineProperty(window, "scrollY", {
+      configurable: true,
+      value: 100,
+    });
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: 1000,
+    });
+    render(
+      <PageWithOutline
+        items={[
+          { id: "first", label: "First section" },
+          { id: "last", label: "Last section" },
+        ]}
+      >
+        <section data-doc-section="first">First</section>
+        <section data-doc-section="last">Last</section>
+      </PageWithOutline>,
+    );
+
+    fireEvent.scroll(window);
+    expect(
+      screen
+        .getByRole("button", { name: "Last section" })
+        .getAttribute("aria-current"),
+    ).toBe("location");
+  });
 });

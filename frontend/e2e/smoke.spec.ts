@@ -198,6 +198,21 @@ test.describe("app shell", () => {
     await expect(mapping).toContainText("Template defaults");
   });
 
+  test("marks Model used active at the bottom of the Simulator form", async ({
+    page,
+  }) => {
+    await page.goto("/runs/new");
+    await expect(
+      page.getByRole("navigation", { name: "On this page" }),
+    ).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(
+      page
+        .getByRole("navigation", { name: "On this page" })
+        .getByRole("button", { name: "Model used" }),
+    ).toHaveAttribute("aria-current", "location");
+  });
+
   test("toggles and persists the light/dark theme", async ({ page }) => {
     await page.goto("/");
 
