@@ -1,6 +1,6 @@
 //! Constructs the selected [`bhtune_driver::Driver`] implementation from a [`TuneRequest`].
 
-use bhtune_driver::{Driver, FopdtConfig, OpcDaDriver, SimulatorDriver};
+use bhtune_driver::{Driver, OpcDaDriver, SimulatorDriver, SimulatorModel, SimulatorProcessConfig};
 
 use crate::tune::{DriverKind, TuneRequest};
 
@@ -37,19 +37,37 @@ pub async fn build_with_poll_interval(
         }
         DriverKind::Simulator => {
             tracing::info!(
+                model = ?args.sim_model,
                 gain = args.sim_gain,
                 tau = args.sim_tau,
+                tau2 = args.sim_tau2,
                 dead_time = args.sim_dead_time,
                 "constructing simulator driver"
             );
-            let config = FopdtConfig::new(
-                args.sim_gain,
-                args.sim_tau,
-                args.sim_dead_time,
-                poll_interval_ms as f32 / 1000.0,
-            )
+            let config = match args.sim_model {
+                SimulatorModel::Fopdt => SimulatorProcessConfig::fopdt(
+                    args.sim_gain,
+                    args.sim_tau,
+                    args.sim_dead_time,
+                    poll_interval_ms as f32 / 1000.0,
+                ),
+                SimulatorModel::Sopdt => SimulatorProcessConfig::sopdt(
+                    args.sim_gain,
+                    args.sim_tau,
+                    args.sim_tau2
+                        .ok_or_else(|| anyhow::anyhow!("sim_tau2 is required for SOPDT"))?,
+                    args.sim_dead_time,
+                    poll_interval_ms as f32 / 1000.0,
+                ),
+                SimulatorModel::IntegratingSopdt => SimulatorProcessConfig::integrating_sopdt(
+                    args.sim_gain,
+                    args.sim_tau,
+                    args.sim_dead_time,
+                    poll_interval_ms as f32 / 1000.0,
+                ),
+            }
             .with_noise_amplitude(args.sim_noise);
-            let driver = SimulatorDriver::new(
+            let driver = SimulatorDriver::from_process_config(
                 SIMULATOR_PV_TAG,
                 SIMULATOR_MV_TAG,
                 config,
@@ -91,8 +109,10 @@ mod tests {
             driver: DriverKind::Simulator,
             bridge_host: None,
             server: None,
+            sim_model: SimulatorModel::Fopdt,
             sim_gain: 1.0,
             sim_tau: 2.0,
+            sim_tau2: None,
             sim_dead_time: 5.0,
             sim_noise: 0.0,
             sim_seed: 0,

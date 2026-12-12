@@ -48,11 +48,15 @@ _arguments "${_arguments_options[@]}" : \
 '--cycles-count=[Relay cycles to count once the skip period ends (default\: looked up per \`--process-type\`)]:CYCLES_COUNT:_default' \
 '--noise-protection-secs=[Seconds a switch must persist before it'\''s accepted (default\: looked up per \`--process-type\`)]:NOISE_PROTECTION_SECS:_default' \
 '--driver=[Which driver backs this tune or preflight check]:DRIVER:((opcda\:"A real OPC DA server, reached through an opcda-bridge gateway"
-simulator\:"The in-process FOPDT simulator — no external dependency at all"))' \
+simulator\:"The in-process physical simulator — no external dependency at all"))' \
 '--bridge-host=[opcda-bridge gateway address. bhtune connects to the bridge gateway rather than a DCOM host directly — see AGENTS.md'\''s OPC DA integration notes. Only meaningful with \`--driver opcda\` (default\: \`crate\:\:config\:\:DEFAULT_BRIDGE_HOST\`, overridable via the \`BHTUNE_BRIDGE_HOST\` env var or the config file'\''s \`bridge_host\` key)]:BRIDGE_HOST:_default' \
 '--server=[OPC DA server ProgID (legacy\: \`-s\`/\`--opcServerID\`). Required with \`--driver opcda\`]:SERVER:_default' \
+'--sim-model=[Physical model used by the simulator (\`--driver simulator\` only)]:SIM_MODEL:((fopdt\:"First-order-plus-dead-time"
+sopdt\:"Two first-order lags in series plus dead time"
+integrating-sopdt\:"An integrator and first-order lag plus dead time"))' \
 '--sim-gain=[Simulator process gain (\`--driver simulator\` only)]:SIM_GAIN:_default' \
 '--sim-tau=[Simulator process time constant, in seconds (\`--driver simulator\` only)]:SIM_TAU:_default' \
+'--sim-tau2=[Secondary time constant for \`--sim-model sopdt\`, in seconds]:SIM_TAU2:_default' \
 '--sim-dead-time=[Simulator dead time, in seconds (\`--driver simulator\` only)]:SIM_DEAD_TIME:_default' \
 '--sim-noise=[Simulator measurement noise amplitude (\`--driver simulator\` only)]:SIM_NOISE:_default' \
 '--sim-seed=[Simulator RNG seed, for reproducible noise (\`--driver simulator\` only)]:SIM_SEED:_default' \
@@ -93,11 +97,15 @@ _arguments "${_arguments_options[@]}" : \
 '--cycles-count=[Relay cycles to count once the skip period ends (default\: looked up per \`--process-type\`)]:CYCLES_COUNT:_default' \
 '--noise-protection-secs=[Seconds a switch must persist before it'\''s accepted (default\: looked up per \`--process-type\`)]:NOISE_PROTECTION_SECS:_default' \
 '--driver=[Which driver backs this tune or preflight check]:DRIVER:((opcda\:"A real OPC DA server, reached through an opcda-bridge gateway"
-simulator\:"The in-process FOPDT simulator — no external dependency at all"))' \
+simulator\:"The in-process physical simulator — no external dependency at all"))' \
 '--bridge-host=[opcda-bridge gateway address. bhtune connects to the bridge gateway rather than a DCOM host directly — see AGENTS.md'\''s OPC DA integration notes. Only meaningful with \`--driver opcda\` (default\: \`crate\:\:config\:\:DEFAULT_BRIDGE_HOST\`, overridable via the \`BHTUNE_BRIDGE_HOST\` env var or the config file'\''s \`bridge_host\` key)]:BRIDGE_HOST:_default' \
 '--server=[OPC DA server ProgID (legacy\: \`-s\`/\`--opcServerID\`). Required with \`--driver opcda\`]:SERVER:_default' \
+'--sim-model=[Physical model used by the simulator (\`--driver simulator\` only)]:SIM_MODEL:((fopdt\:"First-order-plus-dead-time"
+sopdt\:"Two first-order lags in series plus dead time"
+integrating-sopdt\:"An integrator and first-order lag plus dead time"))' \
 '--sim-gain=[Simulator process gain (\`--driver simulator\` only)]:SIM_GAIN:_default' \
 '--sim-tau=[Simulator process time constant, in seconds (\`--driver simulator\` only)]:SIM_TAU:_default' \
+'--sim-tau2=[Secondary time constant for \`--sim-model sopdt\`, in seconds]:SIM_TAU2:_default' \
 '--sim-dead-time=[Simulator dead time, in seconds (\`--driver simulator\` only)]:SIM_DEAD_TIME:_default' \
 '--sim-noise=[Simulator measurement noise amplitude (\`--driver simulator\` only)]:SIM_NOISE:_default' \
 '--sim-seed=[Simulator RNG seed, for reproducible noise (\`--driver simulator\` only)]:SIM_SEED:_default' \
@@ -138,13 +146,17 @@ _arguments "${_arguments_options[@]}" : \
 '--noise-protection-secs=[]:NOISE_PROTECTION_SECS:_default' \
 '--sim-gain=[]:SIM_GAIN:_default' \
 '--sim-tau=[]:SIM_TAU:_default' \
+'--sim-model=[]:SIM_MODEL:((fopdt\:"First-order-plus-dead-time"
+sopdt\:"Two first-order lags in series plus dead time"
+integrating-sopdt\:"An integrator and first-order lag plus dead time"))' \
+'--sim-tau2=[]:SIM_TAU2:_default' \
 '--sim-dead-time=[]:SIM_DEAD_TIME:_default' \
 '--sim-noise=[]:SIM_NOISE:_default' \
 '--sim-seed=[]:SIM_SEED:_default' \
 '--sim-initial-pv=[]:SIM_INITIAL_PV:_default' \
 '--sim-initial-mv=[]:SIM_INITIAL_MV:_default' \
 '--notes=[Operator notes to attach to this run. See \[\`TuneArgs\:\:notes\`\]]:NOTES:_default' \
-'--write-pid=[See \`TuneArgs\:\:write_pid\`. Note the built-in FOPDT simulator has no PID constant tags at all (see \`build_loop_tags\`), so write-back is always skipped for \`simulate\` regardless of this flag -- it'\''s accepted here purely so \`simulate\`'\''s flag surface stays a strict defaulted subset of \`tune\`'\''s, matching every other field]:WRITE_PID:(aggressive moderate sluggish)' \
+'--write-pid=[See \`TuneArgs\:\:write_pid\`. Note the built-in process simulator has no PID constant tags at all (see \`build_loop_tags\`), so write-back is always skipped for \`simulate\` regardless of this flag -- it'\''s accepted here purely so \`simulate\`'\''s flag surface stays a strict defaulted subset of \`tune\`'\''s, matching every other field]:WRITE_PID:(aggressive moderate sluggish)' \
 '--output=[See \`TuneArgs\:\:output\`]:OUTPUT:((table\:"Human-readable text (default)"
 json\:"Pretty-printed JSON. This is the external contract for scripted/scheduled consumers, so its shape must not change silently once shipped"))' \
 '--config=[Path to a TOML config file (default\: platform-specific, see \`crate\:\:config\`)]:PATH:_files' \
@@ -1058,7 +1070,7 @@ _bhtune_commands() {
     local commands; commands=(
 'check:Validate tune inputs and live readings without starting a tune or writing to the loop' \
 'tune:Run an MRFT tune against a real OPC DA loop or the in-process simulator' \
-'simulate:Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator' \
+'simulate:Run a zero-configuration demo MRFT tune against the built-in process simulator' \
 'template:Inspect and manage DCS/PLC templates' \
 'history:Inspect past tune runs' \
 'restore-loop:Restore the recorded pre-tune loop values after an explicitly recoverable orphan' \
@@ -1083,7 +1095,7 @@ _bhtune__subcmd__help_commands() {
     local commands; commands=(
 'check:Validate tune inputs and live readings without starting a tune or writing to the loop' \
 'tune:Run an MRFT tune against a real OPC DA loop or the in-process simulator' \
-'simulate:Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator' \
+'simulate:Run a zero-configuration demo MRFT tune against the built-in process simulator' \
 'template:Inspect and manage DCS/PLC templates' \
 'history:Inspect past tune runs' \
 'restore-loop:Restore the recorded pre-tune loop values after an explicitly recoverable orphan' \

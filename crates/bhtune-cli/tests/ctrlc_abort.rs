@@ -103,9 +103,25 @@ async fn ctrl_c_aborts_a_running_tune_and_restores_the_loop() {
         .spawn()
         .expect("failed to spawn the bhtune binary");
 
-    // Give the child time to parse args, open/seed the database, read initial values, and
-    // reach `run_polling_loop`'s `tokio::select!` before signalling it.
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if db_path.exists()
+                && let Ok(pool) = bhtune_db::connect_read_only(&db_path).await
+            {
+                let started = bhtune_db::models::TuneRunRow::get(&pool, 1)
+                    .await
+                    .unwrap_or(None)
+                    .is_some();
+                pool.close().await;
+                if started {
+                    break;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .expect("bhtune did not persist its running tune before the readiness deadline");
 
     assert_eq!(
         send_sigint(&child),

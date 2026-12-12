@@ -4,7 +4,7 @@
 .SH NAME
 bhtune\-check \- Validate tune inputs and live readings without starting a tune or writing to the loop
 .SH SYNOPSIS
-\fBbhtune\-check\fR [\fB\-\-cycles\-skip\fR] [\fB\-\-cycles\-count\fR] [\fB\-\-noise\-protection\-secs\fR] [\fB\-\-bridge\-host\fR] [\fB\-\-server\fR] [\fB\-\-sim\-gain\fR] [\fB\-\-sim\-tau\fR] [\fB\-\-sim\-dead\-time\fR] [\fB\-\-sim\-noise\fR] [\fB\-\-sim\-seed\fR] [\fB\-\-sim\-initial\-pv\fR] [\fB\-\-sim\-initial\-mv\fR] [\fB\-\-pv\-range\-high\fR] [\fB\-\-pv\-range\-low\fR] [\fB\-\-mv\-range\-high\fR] [\fB\-\-mv\-range\-low\fR] [\fB\-\-direction\fR] [\fB\-\-notes\fR] [\fB\-\-yes\fR] [\fB\-\-write\-pid\fR] [\fB\-\-output\fR] [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-t\fR|\fB\-\-tagname\fR> <\fB\-\-template\fR> <\fB\-\-process\-type\fR> <\fB\-\-controller\-type\fR> <\fB\-\-relay\-amp\fR> <\fB\-\-driver\fR>
+\fBbhtune\-check\fR [\fB\-\-cycles\-skip\fR] [\fB\-\-cycles\-count\fR] [\fB\-\-noise\-protection\-secs\fR] [\fB\-\-bridge\-host\fR] [\fB\-\-server\fR] [\fB\-\-sim\-model\fR] [\fB\-\-sim\-gain\fR] [\fB\-\-sim\-tau\fR] [\fB\-\-sim\-tau2\fR] [\fB\-\-sim\-dead\-time\fR] [\fB\-\-sim\-noise\fR] [\fB\-\-sim\-seed\fR] [\fB\-\-sim\-initial\-pv\fR] [\fB\-\-sim\-initial\-mv\fR] [\fB\-\-pv\-range\-high\fR] [\fB\-\-pv\-range\-low\fR] [\fB\-\-mv\-range\-high\fR] [\fB\-\-mv\-range\-low\fR] [\fB\-\-direction\fR] [\fB\-\-notes\fR] [\fB\-\-yes\fR] [\fB\-\-write\-pid\fR] [\fB\-\-output\fR] [\fB\-\-strict\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-t\fR|\fB\-\-tagname\fR> <\fB\-\-template\fR> <\fB\-\-process\-type\fR> <\fB\-\-controller\-type\fR> <\fB\-\-relay\-amp\fR> <\fB\-\-driver\fR>
 .SH DESCRIPTION
 Validate tune inputs and live readings without starting a tune or writing to the loop
 .SH OPTIONS
@@ -69,7 +69,7 @@ Which driver backs this tune or preflight check
 .IP \(bu 2
 opcda: A real OPC DA server, reached through an opcda\-bridge gateway
 .IP \(bu 2
-simulator: The in\-process FOPDT simulator — no external dependency at all
+simulator: The in\-process physical simulator — no external dependency at all
 .RE
 .TP
 \fB\-\-bridge\-host\fR \fI<BRIDGE_HOST>\fR
@@ -78,11 +78,29 @@ opcda\-bridge gateway address. bhtune connects to the bridge gateway rather than
 \fB\-\-server\fR \fI<SERVER>\fR
 OPC DA server ProgID (legacy: `\-s`/`\-\-opcServerID`). Required with `\-\-driver opcda`
 .TP
+\fB\-\-sim\-model\fR \fI<SIM_MODEL>\fR [default: fopdt]
+Physical model used by the simulator (`\-\-driver simulator` only)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+fopdt: First\-order\-plus\-dead\-time
+.IP \(bu 2
+sopdt: Two first\-order lags in series plus dead time
+.IP \(bu 2
+integrating\-sopdt: An integrator and first\-order lag plus dead time
+.RE
+.TP
 \fB\-\-sim\-gain\fR \fI<SIM_GAIN>\fR [default: 1]
 Simulator process gain (`\-\-driver simulator` only)
 .TP
 \fB\-\-sim\-tau\fR \fI<SIM_TAU>\fR [default: 2]
 Simulator process time constant, in seconds (`\-\-driver simulator` only)
+.TP
+\fB\-\-sim\-tau2\fR \fI<SIM_TAU2>\fR
+Secondary time constant for `\-\-sim\-model sopdt`, in seconds
 .TP
 \fB\-\-sim\-dead\-time\fR \fI<SIM_DEAD_TIME>\fR [default: 5]
 Simulator dead time, in seconds (`\-\-driver simulator` only)

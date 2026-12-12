@@ -5,6 +5,10 @@ asking you to guess PID constants or step the process open-loop. This page expla
 means in practice — enough to interpret a run's results and choose sensible parameters, not a
 full control-theory derivation.
 
+MRFT is driven by the measured relay oscillation, not by a fitted first- or second-order plant
+model. BHTune's simulator displays FOPDT and second-order examples for safe demonstration, but
+the tuning test itself works on higher-order, nonlinear, and real-world processes.
+
 ## The relay feedback idea
 
 Classic relay feedback (Åström & Hägglund) forces a process into a small, controlled

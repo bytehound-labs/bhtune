@@ -17,7 +17,7 @@ Windows build/manual verification uses `win`, checkout `C:\git\bhtune`, and ordi
 | Path                                     | Responsibility                                                                                        |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `crates/bhtune-core`                     | Pure model, MRFT, math, embedded templates; no I/O, async, or clock reads.                            |
-| `crates/bhtune-driver`                   | Driver trait, OPC DA, FOPDT simulator, replay; sole production bridge dependency.                     |
+| `crates/bhtune-driver`                   | Driver trait, OPC DA, FOPDT/SOPDT/integrating simulator, replay; sole production bridge dependency.   |
 | `crates/bhtune-db`                       | SQLite schema, migrations, templates, history, backup/restore, retention.                             |
 | `crates/bhtune-runtime`                  | Shared configuration, bootstrap, logging, drivers, tune/safety/recovery, history operations, exports. |
 | `crates/bhtune-cli`                      | Package/binary `bhtune`, library `bhtune_cli`; terminal adapter and generated CLI references.         |
@@ -31,7 +31,7 @@ Binary tests use `CARGO_BIN_EXE_bhtune` or `CARGO_BIN_EXE_bhtune-server`, matchi
 ## Invariants
 
 - Core is a pure `step` state machine using `f32`, with no clock reads. Callers supply tick time, reused by switches. Core alone does not request chrono clock features, but workspace feature unification enables them; this is a source/API invariant, not a compile-time clock barrier.
-- Simulator time advances by the configured poll interval. Live engine time is monotonic elapsed time projected onto UTC start, captured after successful PV reads, never a driver's timestamp. Replay uses recorded timestamps.
+- Simulator time advances by the configured poll interval. The representative physical model is selected by process type: FOPDT, cascaded SOPDT, or integrating second-order-plus-dead-time. All models use exact zero-order-hold updates and keep sensor noise out of physical state. Live engine time is monotonic elapsed time projected onto UTC start, captured after successful PV reads, never a driver's timestamp. Replay uses recorded timestamps.
 - `Driver` has no production core dependency; tag values are strings. Rejected writes are `Ok(WriteOutcome)`; connect, operation, and unsupported errors stay distinct.
 - OPC DA uses `tokio::sync::Mutex` across awaits; simulator uses `std::sync::Mutex` without awaits. Do not unify them. Exact `Good`/`Uncertain` strings map to those qualities; everything else is `Bad`. OPC timestamps are `None`.
 - Browse uses gateway-owned sessions, opaque node keys/page tokens, and exact ItemIDs. Never infer hierarchy by splitting punctuation. Indexed search is optional; simulator/replay browse and search return `Unsupported`.

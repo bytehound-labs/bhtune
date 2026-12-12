@@ -728,8 +728,6 @@ export function LoopMappingEditor({
   onResetAll,
   fieldError,
 }: Props) {
-  const simulator = state.driver === "simulator";
-
   return (
     <div className="sm:col-span-2">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -739,12 +737,6 @@ export function LoopMappingEditor({
             Template-derived values follow the selected template and Tag name;
             custom tag and fixed values apply only to this tune.
           </p>
-          {simulator && (
-            <p className="mt-2 text-amber-300">
-              Simulator mode does not use OPC tag rows. Its direction and ranges
-              are separate simulator values and never become OPC DA overrides.
-            </p>
-          )}
         </div>
         <Button onClick={onResetAll}>Reset all mapping overrides</Button>
       </div>

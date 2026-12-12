@@ -11,6 +11,7 @@ import {
   OUTCOME_LABELS,
   PROCESS_TYPE_LABELS,
   RESPONSE_LEVEL_LABELS,
+  SIMULATOR_MODEL_LABELS,
 } from "../../lib/enumLabels";
 import { TrendChart } from "../../components/TrendChart";
 import {
@@ -307,6 +308,8 @@ function NotesSection({
 }
 
 function ConfigurationSection({ run }: { readonly run: RunDetailResponse }) {
+  const simulator = run.driver === "simulator" ? run.original_request : null;
+  const model = simulator?.sim_model ?? "fopdt";
   return (
     <Section
       title="Test configuration"
@@ -334,6 +337,44 @@ function ConfigurationSection({ run }: { readonly run: RunDetailResponse }) {
         label="Noise protection"
         value={`${run.config.noise_protection_secs}s`}
       />
+      {simulator && (
+        <>
+          <Field
+            label="Simulator model"
+            value={SIMULATOR_MODEL_LABELS[model]}
+          />
+          <Field
+            label={
+              model === "integrating_sopdt"
+                ? "Velocity gain Kᵥ"
+                : "Process gain K"
+            }
+            value={formatNumber(simulator.sim_gain)}
+          />
+          <Field
+            label={
+              model === "sopdt" ? "Primary time constant τ₁" : "Time constant τ"
+            }
+            value={`${formatNumber(simulator.sim_tau)}s`}
+          />
+          {model === "sopdt" && (
+            <Field
+              label="Secondary time constant τ₂"
+              value={`${formatNumber(simulator.sim_tau2 ?? 1)}s`}
+            />
+          )}
+          <Field
+            label="Dead time θ"
+            value={`${formatNumber(simulator.sim_dead_time)}s`}
+          />
+          {(simulator.sim_noise ?? 0) > 0 && (
+            <Field
+              label="Measurement noise"
+              value={formatNumber(simulator.sim_noise)}
+            />
+          )}
+        </>
+      )}
       <Field
         label="MRFT delay padding"
         value={`${run.config.mrft_delay_secs}s`}

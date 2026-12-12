@@ -9,6 +9,13 @@ import { expect, test } from "@playwright/test";
  */
 test.describe("app shell", () => {
   test.beforeEach(async ({ page }) => {
+    await page.route("**/api/runs/last-request", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "null",
+      }),
+    );
     await page.route("**/api/runs/draft", async (route) => {
       if (route.request().method() === "GET") {
         await route.fulfill({
@@ -93,10 +100,9 @@ test.describe("app shell", () => {
       "Model used: first-order-plus-dead-time (FOPDT)",
     );
     await expect(modelInfo).toContainText("G(s) = K");
-    await expect(page.locator("form > :last-child")).toHaveAttribute(
-      "data-testid",
-      "simulator-model-info",
-    );
+    await expect(
+      page.locator('[data-doc-section="new-tune.simulator-model"]'),
+    ).toContainText("Model used");
 
     const startsWithLabel = (label: string) =>
       new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
@@ -112,20 +118,19 @@ test.describe("app shell", () => {
       page.getByRole("checkbox", {
         name: startsWithLabel("Allow automatic PID write"),
       }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
     await expect(
       page.getByRole("combobox", {
         name: startsWithLabel("Apply PID settings on completion"),
       }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
 
-    const mapping = page
-      .locator("details")
-      .filter({ has: page.locator("summary", { hasText: "Loop mapping" }) });
-    await expect(mapping).toHaveAttribute("open", "");
+    await expect(page.getByText("Loop mapping", { exact: true })).toHaveCount(
+      0,
+    );
     await expect(
-      mapping.getByRole("group", { name: "Controller direction", exact: true }),
-    ).toBeVisible();
+      page.getByText("Automatic PID settings", { exact: true }),
+    ).toHaveCount(0);
     await Promise.all(
       ["Process type", "Controller type"].map((label) =>
         expect(
@@ -134,8 +139,8 @@ test.describe("app shell", () => {
       ),
     );
     await expect(
-      mapping.getByRole("combobox", {
-        name: startsWithLabel("Controller direction fixed value"),
+      page.getByRole("combobox", {
+        name: startsWithLabel("Controller direction"),
       }),
     ).toBeEnabled();
     await Promise.all(
@@ -165,13 +170,13 @@ test.describe("app shell", () => {
     for (const title of [
       "Connection",
       "Test parameters",
-      "Loop mapping",
       "Simulator parameters",
-      "Automatic PID settings",
+      "Model used",
     ]) {
       const section = page.locator("details").filter({
         has: page.locator("summary", { hasText: title }),
       });
+
       await expect(section).toHaveAttribute("open", "");
       await section.locator("summary").click();
       await expect(section).not.toHaveAttribute("open", "");
@@ -179,6 +184,33 @@ test.describe("app shell", () => {
       await expect(section).toHaveAttribute("open", "");
     }
     // oxlint-enable no-await-in-loop
+  });
+
+  test("collapses OPC Loop mapping with a template-defaults badge", async ({
+    page,
+  }) => {
+    await page.goto("/runs/new");
+    await page.getByLabel("Driver").selectOption("opcda");
+    const mapping = page.locator("details").filter({
+      has: page.locator("summary", { hasText: "Loop mapping" }),
+    });
+    await expect(mapping).not.toHaveAttribute("open", "");
+    await expect(mapping).toContainText("Template defaults");
+  });
+
+  test("marks Model used active at the bottom of the Simulator form", async ({
+    page,
+  }) => {
+    await page.goto("/runs/new");
+    await expect(
+      page.getByRole("navigation", { name: "On this page" }),
+    ).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(
+      page
+        .getByRole("navigation", { name: "On this page" })
+        .getByRole("button", { name: "Model used" }),
+    ).toHaveAttribute("aria-current", "location");
   });
 
   test("toggles and persists the light/dark theme", async ({ page }) => {

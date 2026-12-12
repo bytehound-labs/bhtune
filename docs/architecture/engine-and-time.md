@@ -21,11 +21,11 @@ workspace-wide compile-time clock barrier.
 
 ## Timestamp sources
 
-| Run type        | Source of the next tick time                                   | Effect                                                                                                                                                                         |
-| --------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Simulator       | A fixed step equal to the configured poll interval             | Each simulator PV read advances the FOPDT process by the same interval used to advance MRFT time. Host scheduling changes how long a run takes, not the simulated time series. |
-| Live OPC DA     | Monotonic elapsed time projected onto the run's UTC start time | Actual scheduling and driver delays remain visible in sample gaps, while NTP or manual wall-clock changes cannot move the run's elapsed time backward or forward.              |
-| Recorded replay | Timestamps in the recorded trace                               | Replay tests feed historical ticks through the same engine without making a live connection.                                                                                   |
+| Run type        | Source of the next tick time                                   | Effect                                                                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Simulator       | A fixed step equal to the configured poll interval             | Each simulator PV read advances the selected FOPDT, SOPDT, or integrating model by the same interval used to advance MRFT time. Host scheduling changes how long a run takes, not the simulated time series. |
+| Live OPC DA     | Monotonic elapsed time projected onto the run's UTC start time | Actual scheduling and driver delays remain visible in sample gaps, while NTP or manual wall-clock changes cannot move the run's elapsed time backward or forward.                                            |
+| Recorded replay | Timestamps in the recorded trace                               | Replay tests feed historical ticks through the same engine without making a live connection.                                                                                                                 |
 
 The UTC timestamp is the representation stored with samples and passed into the engine. For a
 live run, the shared runtime pairs the run's UTC start with a monotonic instant and captures

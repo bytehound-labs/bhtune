@@ -61,6 +61,15 @@ export const DRIVER_LABELS: Record<
   replay: "Replay",
 };
 
+export const SIMULATOR_MODEL_LABELS: Record<
+  components["schemas"]["SimulatorModel"],
+  string
+> = {
+  fopdt: "First-order plus dead time (FOPDT)",
+  sopdt: "Second-order plus dead time (SOPDT)",
+  integrating_sopdt: "Integrating second-order plus dead time",
+};
+
 export const OUTCOME_LABELS: Record<
   components["schemas"]["TuneOutcome"],
   string

@@ -348,7 +348,7 @@ _bhtune() {
             return 0
             ;;
         bhtune__subcmd__check)
-            opts="-t -h --tagname --template --process-type --controller-type --relay-amp --cycles-skip --cycles-count --noise-protection-secs --driver --bridge-host --server --sim-gain --sim-tau --sim-dead-time --sim-noise --sim-seed --sim-initial-pv --sim-initial-mv --pv-range-high --pv-range-low --mv-range-high --mv-range-low --direction --notes --yes --write-pid --output --strict --config --db --templates --retention-days --log-level --log-dir --log-format --log-rotation --help"
+            opts="-t -h --tagname --template --process-type --controller-type --relay-amp --cycles-skip --cycles-count --noise-protection-secs --driver --bridge-host --server --sim-model --sim-gain --sim-tau --sim-tau2 --sim-dead-time --sim-noise --sim-seed --sim-initial-pv --sim-initial-mv --pv-range-high --pv-range-low --mv-range-high --mv-range-low --direction --notes --yes --write-pid --output --strict --config --db --templates --retention-days --log-level --log-dir --log-format --log-rotation --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -402,11 +402,19 @@ _bhtune() {
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
+                --sim-model)
+                    COMPREPLY=($(compgen -W "fopdt sopdt integrating-sopdt" -- "${cur}"))
+                    return 0
+                    ;;
                 --sim-gain)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
                 --sim-tau)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --sim-tau2)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -2448,7 +2456,7 @@ _bhtune() {
             return 0
             ;;
         bhtune__subcmd__simulate)
-            opts="-t -h --tagname --template --process-type --controller-type --relay-amp --cycles-skip --cycles-count --noise-protection-secs --sim-gain --sim-tau --sim-dead-time --sim-noise --sim-seed --sim-initial-pv --sim-initial-mv --notes --yes --write-pid --output --config --db --templates --retention-days --log-level --log-dir --log-format --log-rotation --help"
+            opts="-t -h --tagname --template --process-type --controller-type --relay-amp --cycles-skip --cycles-count --noise-protection-secs --sim-gain --sim-tau --sim-model --sim-tau2 --sim-dead-time --sim-noise --sim-seed --sim-initial-pv --sim-initial-mv --notes --yes --write-pid --output --config --db --templates --retention-days --log-level --log-dir --log-format --log-rotation --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2495,6 +2503,14 @@ _bhtune() {
                     return 0
                     ;;
                 --sim-tau)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --sim-model)
+                    COMPREPLY=($(compgen -W "fopdt sopdt integrating-sopdt" -- "${cur}"))
+                    return 0
+                    ;;
+                --sim-tau2)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -2948,7 +2964,7 @@ _bhtune() {
             return 0
             ;;
         bhtune__subcmd__tune)
-            opts="-t -h --tagname --template --process-type --controller-type --relay-amp --cycles-skip --cycles-count --noise-protection-secs --driver --bridge-host --server --sim-gain --sim-tau --sim-dead-time --sim-noise --sim-seed --sim-initial-pv --sim-initial-mv --pv-range-high --pv-range-low --mv-range-high --mv-range-low --direction --notes --yes --write-pid --output --config --db --templates --retention-days --log-level --log-dir --log-format --log-rotation --help"
+            opts="-t -h --tagname --template --process-type --controller-type --relay-amp --cycles-skip --cycles-count --noise-protection-secs --driver --bridge-host --server --sim-model --sim-gain --sim-tau --sim-tau2 --sim-dead-time --sim-noise --sim-seed --sim-initial-pv --sim-initial-mv --pv-range-high --pv-range-low --mv-range-high --mv-range-low --direction --notes --yes --write-pid --output --config --db --templates --retention-days --log-level --log-dir --log-format --log-rotation --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -3002,11 +3018,19 @@ _bhtune() {
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
+                --sim-model)
+                    COMPREPLY=($(compgen -W "fopdt sopdt integrating-sopdt" -- "${cur}"))
+                    return 0
+                    ;;
                 --sim-gain)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
                 --sim-tau)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --sim-tau2)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;

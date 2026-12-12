@@ -1,22 +1,22 @@
 use super::helpers::bad_request;
 use super::{
-    ApiError, ControllerDirection, DEMO_CYCLES_COUNT_DEFAULT, DEMO_CYCLES_COUNT_MAX,
-    DEMO_CYCLES_COUNT_MIN, DEMO_CYCLES_SKIP_DEFAULT, DEMO_CYCLES_SKIP_MAX, DEMO_CYCLES_SKIP_MIN,
-    DEMO_NOISE_PROTECTION_SECS_DEFAULT, DEMO_NOISE_PROTECTION_SECS_MAX,
+    ApiError, ControllerDirection, DEMO_CYCLES_COUNT_MAX, DEMO_CYCLES_COUNT_MIN,
+    DEMO_CYCLES_SKIP_MAX, DEMO_CYCLES_SKIP_MIN, DEMO_NOISE_PROTECTION_SECS_MAX,
     DEMO_NOISE_PROTECTION_SECS_MIN, DEMO_RANGE_ENDPOINT_MAX, DEMO_RANGE_ENDPOINT_MIN,
     DEMO_RANGE_HIGH, DEMO_RANGE_LOW, DEMO_RANGE_SPAN_MAX, DEMO_RANGE_SPAN_MIN,
-    DEMO_RELAY_AMP_DEFAULT, DEMO_RELAY_AMP_MAX, DEMO_RELAY_AMP_MIN, DEMO_SIM_DEAD_TIME_DEFAULT,
-    DEMO_SIM_DEAD_TIME_MAX, DEMO_SIM_DEAD_TIME_MIN, DEMO_SIM_GAIN_DEFAULT, DEMO_SIM_GAIN_MAX,
-    DEMO_SIM_GAIN_MIN, DEMO_SIM_INITIAL_VALUE_DEFAULT, DEMO_SIM_NOISE_DEFAULT,
-    DEMO_SIM_NOISE_MAX_PV_SPAN_FRACTION, DEMO_SIM_SEED_DEFAULT, DEMO_SIM_SEED_MAX,
-    DEMO_SIM_TAU_DEFAULT, DEMO_SIM_TAU_MAX, DEMO_SIM_TAU_MIN, DEMO_TAG_NAME, StartRunRequest,
-    TuneDriver, built_in_templates,
+    DEMO_RELAY_AMP_DEFAULT, DEMO_RELAY_AMP_MAX, DEMO_RELAY_AMP_MIN, DEMO_SIM_DEAD_TIME_MAX,
+    DEMO_SIM_DEAD_TIME_MIN, DEMO_SIM_GAIN_MAX, DEMO_SIM_GAIN_MIN, DEMO_SIM_INITIAL_VALUE_DEFAULT,
+    DEMO_SIM_NOISE_DEFAULT, DEMO_SIM_NOISE_MAX_PV_SPAN_FRACTION, DEMO_SIM_SEED_DEFAULT,
+    DEMO_SIM_SEED_MAX, DEMO_SIM_TAU_MAX, DEMO_SIM_TAU_MIN, DEMO_SIM_TAU2_MAX, DEMO_SIM_TAU2_MIN,
+    DEMO_TAG_NAME, StartRunRequest, TuneDriver, built_in_templates, demo_process_preset,
 };
+use bhtune_core::ProcessType;
 
 pub(super) fn validate_demo_request(request: &StartRunRequest) -> Result<(), ApiError> {
     validate_demo_identity(request)?;
-    request.clone().into_validated_tune_request()?;
+    validate_demo_model(request)?;
     validate_demo_scalar_ranges(request)?;
+    request.clone().into_validated_tune_request()?;
     validate_demo_gain(request)?;
     validate_demo_discrete_fields(request)?;
     validate_demo_process_ranges(request)?;
@@ -87,6 +87,37 @@ pub(super) fn validate_demo_gain(request: &StartRunRequest) -> Result<(), ApiErr
             "demo field 'sim_gain' must be finite and between {DEMO_SIM_GAIN_MIN} and \
              {DEMO_SIM_GAIN_MAX}"
         )));
+    }
+    Ok(())
+}
+
+pub(super) fn validate_demo_model(request: &StartRunRequest) -> Result<(), ApiError> {
+    let preset = demo_process_preset(request.process_type);
+    let expected_model = crate::routes::runs::SimulatorModel::from(preset.model);
+    if request.sim_model != expected_model {
+        return Err(bad_request(format!(
+            "demo process type {:?} requires simulator model {:?}",
+            request.process_type, expected_model
+        )));
+    }
+    match request.sim_model {
+        crate::routes::runs::SimulatorModel::Sopdt => {
+            let tau2 = request
+                .sim_tau2
+                .ok_or_else(|| bad_request("demo SOPDT requests must set 'sim_tau2'"))?;
+            if !tau2.is_finite() || !(DEMO_SIM_TAU2_MIN..=DEMO_SIM_TAU2_MAX).contains(&tau2) {
+                return Err(bad_request(format!(
+                    "demo field 'sim_tau2' must be finite and between \
+                     {DEMO_SIM_TAU2_MIN} and {DEMO_SIM_TAU2_MAX}"
+                )));
+            }
+        }
+        _ if request.sim_tau2.is_some() => {
+            return Err(bad_request(
+                "demo field 'sim_tau2' is only supported by the SOPDT model",
+            ));
+        }
+        _ => {}
     }
     Ok(())
 }
@@ -179,20 +210,24 @@ pub(super) fn validate_initial_value(
 }
 
 pub(super) fn apply_demo_defaults(object: &mut serde_json::Map<String, serde_json::Value>) {
+    let process_type = object
+        .get("process_type")
+        .and_then(|value| serde_json::from_value::<ProcessType>(value.clone()).ok())
+        .unwrap_or(ProcessType::Flow);
+    let preset = demo_process_preset(process_type);
     let defaults = [
         ("relay_amp", serde_json::json!(DEMO_RELAY_AMP_DEFAULT)),
-        ("cycles_skip", serde_json::json!(DEMO_CYCLES_SKIP_DEFAULT)),
-        ("cycles_count", serde_json::json!(DEMO_CYCLES_COUNT_DEFAULT)),
+        ("cycles_skip", serde_json::json!(preset.cycles_skip)),
+        ("cycles_count", serde_json::json!(preset.cycles_count)),
         (
             "noise_protection_secs",
-            serde_json::json!(DEMO_NOISE_PROTECTION_SECS_DEFAULT),
+            serde_json::json!(preset.noise_protection_secs),
         ),
-        ("sim_gain", serde_json::json!(DEMO_SIM_GAIN_DEFAULT)),
-        ("sim_tau", serde_json::json!(DEMO_SIM_TAU_DEFAULT)),
-        (
-            "sim_dead_time",
-            serde_json::json!(DEMO_SIM_DEAD_TIME_DEFAULT),
-        ),
+        ("sim_model", serde_json::json!(preset.model)),
+        ("sim_gain", serde_json::json!(preset.gain)),
+        ("sim_tau", serde_json::json!(preset.tau)),
+        ("sim_tau2", serde_json::json!(preset.tau2)),
+        ("sim_dead_time", serde_json::json!(preset.dead_time)),
         ("sim_noise", serde_json::json!(DEMO_SIM_NOISE_DEFAULT)),
         ("sim_seed", serde_json::json!(DEMO_SIM_SEED_DEFAULT)),
         (
@@ -230,8 +265,10 @@ pub(super) fn parse_demo_request(
         "cycles_count",
         "noise_protection_secs",
         "driver",
+        "sim_model",
         "sim_gain",
         "sim_tau",
+        "sim_tau2",
         "sim_dead_time",
         "sim_noise",
         "sim_seed",

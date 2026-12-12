@@ -43,6 +43,7 @@ export function RunDetailActions({
 
   return (
     <PageHeading
+      sticky
       title={demo ? `Simulator demo #${id ?? ""}` : `Tune #${id ?? ""}`}
       documentationId="run-detail.page"
       titleActions={

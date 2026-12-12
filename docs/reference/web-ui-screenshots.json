@@ -25,17 +25,16 @@
         "new-tune.connection",
         "new-tune.test-parameters",
         "new-tune.simulator-parameters",
-        "new-tune.automatic-pid",
-        "new-tune.loop-mapping"
+        "new-tune.simulator-model"
       ],
       "documentation": [
         "docs/guides/web-ui/overview.md",
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "df25fde5bb150a2666834e111c9d6ecc52defa95136d457ceadd5fba2db32217",
+      "sha256": "9e827f9493282fa726cfdb93181d9e5531006eaad615ea74f17b6e39f1d221d3",
       "width": 1440,
-      "height": 4137,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=df25fde5bb15"
+      "height": 2427,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=9e827f949328"
     },
     {
       "id": "full-tune-opc",
@@ -54,10 +53,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "5cdc6b0c17d283edd2ea6093bd734c13620761fe45796277193ee6acfa6c756e",
+      "sha256": "c592b78039295ded239240a1a33ce6b0e8c03c6e9d6d833adfd2f52404836d42",
       "width": 1440,
-      "height": 1611,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=5cdc6b0c17d2"
+      "height": 3500,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=c592b7803929"
     },
     {
       "id": "full-preflight-report",
@@ -73,10 +72,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "5a8a09849b7e01533b04b021398001134361273a6f431a2b289dbb654f9f29c2",
+      "sha256": "d5e4950958609765b4e30a11dd20562b712327df6a1efc523b37c78d0dcdde44",
       "width": 1440,
-      "height": 1611,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=5a8a09849b7e"
+      "height": 3500,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=d5e495095860"
     },
     {
       "id": "full-opc-server-picker",
@@ -93,10 +92,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "28938a2065f916699c1cfad24df1c246c159ca79c0552f9a50e519e7747c0a8c",
+      "sha256": "0a9c6bd1c701f6c1600e5b46b5b2197079695dabedee0b1dd94caa18768f8b25",
       "width": 1440,
-      "height": 1611,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=28938a2065f9"
+      "height": 3500,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=0a9c6bd1c701"
     },
     {
       "id": "full-opc-tag-browser",
@@ -114,10 +113,10 @@
         "docs/guides/web-ui/starting-a-tune.md",
         "docs/dcs-templates.md"
       ],
-      "sha256": "912a30b57f475e9768acff0f697726e4aa0e108629ac53b8315cdbd3d690b5d2",
+      "sha256": "7bc138ffa6cd1788370530454768d556432f5d830add4a2a96b751b15a782ce6",
       "width": 1440,
-      "height": 1611,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=912a30b57f47"
+      "height": 3500,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=7bc138ffa6cd"
     },
     {
       "id": "full-opc-tag-applied",
@@ -135,10 +134,10 @@
         "docs/guides/web-ui/starting-a-tune.md",
         "docs/dcs-templates.md"
       ],
-      "sha256": "e8e6b822f62b7c37d4a334913fd0dc02b0e8ced7d87fae459f34f601bbaccc0e",
+      "sha256": "08774a1327947667d03fd99a775f0d7c1ce4328e3faa413d09a9cefea8bc838d",
       "width": 1440,
-      "height": 3341,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=e8e6b822f62b"
+      "height": 3500,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=08774a132794"
     },
     {
       "id": "full-opc-search-index-delete-confirmation",
@@ -156,10 +155,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "aea8f9d0324629d3222606570bba992a64b0e3b20f480a83c0efa06ca968250f",
+      "sha256": "d9a227d3ab12dd8e533f5c904f8c4fb58b3089407694bc8d63d2f9fd1b947ae3",
       "width": 1440,
-      "height": 1611,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=aea8f9d03246"
+      "height": 3500,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=d9a227d3ab12"
     },
     {
       "id": "full-history",
@@ -175,10 +174,10 @@
       "documentation": [
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "607cc449bff39581fcd4e53ea84007c0f825627e6b2525bb13999f148caa27fd",
+      "sha256": "f57bb1163f3e57d984d6c97db6f3aa4334a27873879378e39b13be2e601de880",
       "width": 1440,
       "height": 480,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-history.png?v=607cc449bff3"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-history.png?v=f57bb1163f3e"
     },
     {
       "id": "full-run-live",
@@ -197,10 +196,10 @@
       "documentation": [
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "07cf680e0501008ffce30e83ac664e348826164d906dd4fd4f17648b9898edde",
+      "sha256": "684bb5b19c67bd217985aaf4a04d2daff67d2041729db3b3e135567cbf83ddf2",
       "width": 1440,
-      "height": 1956,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-live.png?v=07cf680e0501"
+      "height": 1982,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-live.png?v=684bb5b19c67"
     },
     {
       "id": "full-run-complete",
@@ -222,10 +221,10 @@
       "documentation": [
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "a459523a7bbb051f0e966c9c9e266c96b496caba55b5e485df4ba885f0ef2b8f",
+      "sha256": "71b844cb6823fdbcb43a88219bbdf1dc11d0857d5a3780ffc1db2c8907726369",
       "width": 1440,
-      "height": 2336,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=a459523a7bbb"
+      "height": 2368,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=71b844cb6823"
     },
     {
       "id": "full-pid-review",
@@ -242,10 +241,10 @@
       "documentation": [
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "03b09672b75c078b9ab6a6a6c7adc73655f9c10541d4d7052122a7b727aee101",
+      "sha256": "2eb140b55d455175440e075d39f26f5ec0f9e8737b38a51a02599fe630540ed4",
       "width": 1440,
-      "height": 2336,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-pid-review.png?v=03b09672b75c"
+      "height": 2368,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-pid-review.png?v=2eb140b55d45"
     },
     {
       "id": "full-history-delete-confirmation",
@@ -261,10 +260,10 @@
       "documentation": [
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "fa7e550e731fa7f5119de67881dc1c160ea1e20f14fed36d49a925d0586f496f",
+      "sha256": "03c445a35688a4ca9a33a8a76435b4accc6b8b6adfd406cb2cdf8359e3bb1f19",
       "width": 1440,
-      "height": 2336,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-history-delete-confirmation.png?v=fa7e550e731f"
+      "height": 2368,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-history-delete-confirmation.png?v=03c445a35688"
     },
     {
       "id": "full-template-list",
@@ -280,10 +279,10 @@
       "documentation": [
         "docs/guides/web-ui/templates-and-configuration.md"
       ],
-      "sha256": "7abcb9e3998291fe4a9031a876d12bc3e07970d4c6aadee185bf1c72b614e376",
+      "sha256": "2c4cc4f7063c0f6ddb1f84053f1074e4640be80498239925cc9ec7bfdd9f6d7b",
       "width": 1440,
       "height": 514,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-list.png?v=7abcb9e39982"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-list.png?v=2c4cc4f7063c"
     },
     {
       "id": "full-template-detail",
@@ -302,10 +301,10 @@
       "documentation": [
         "docs/guides/web-ui/templates-and-configuration.md"
       ],
-      "sha256": "5323b4340e6aaccc7c3490fda53248523b9e78bb0f10aad44ad1eb700c8b523a",
+      "sha256": "2843c2dbdc08f017ffae7501a296f517be50e0f17928ad4132ff5b138b644d44",
       "width": 1440,
       "height": 1409,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-detail.png?v=5323b4340e6a"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-detail.png?v=2843c2dbdc08"
     },
     {
       "id": "full-template-create",
@@ -324,10 +323,10 @@
       "documentation": [
         "docs/guides/web-ui/templates-and-configuration.md"
       ],
-      "sha256": "079fceba215a022d690993544b7ac6111351541445c415e26ff2926952b6166a",
+      "sha256": "d169d2aa014ea07fbf89fd2669297d4c512e1e94da633f574396a47a1ad190e5",
       "width": 1440,
       "height": 1993,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-create.png?v=079fceba215a"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-create.png?v=d169d2aa014e"
     },
     {
       "id": "full-template-edit",
@@ -346,10 +345,10 @@
       "documentation": [
         "docs/guides/web-ui/templates-and-configuration.md"
       ],
-      "sha256": "a59f1f8213ad31a7f9961648186f1445ec4b6d3c749acf89956c062217befffc",
+      "sha256": "878d2666f3702ff43c82b03b00fcd6380829c0d2bc4e768897c06bab24b21866",
       "width": 1440,
       "height": 1993,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-edit.png?v=a59f1f8213ad"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-edit.png?v=878d2666f370"
     },
     {
       "id": "full-template-delete-confirmation",
@@ -366,10 +365,10 @@
       "documentation": [
         "docs/guides/web-ui/templates-and-configuration.md"
       ],
-      "sha256": "422a047046dd8b197ac738a36f5f32c4fd3cefad20d49f83fcd1d0f1815751dc",
+      "sha256": "29f34ad49d24ce8aba720468c70f4ca72ef44c2d2cf3b71148f76d3b1cc8ace0",
       "width": 1440,
       "height": 514,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-delete-confirmation.png?v=422a047046dd"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-delete-confirmation.png?v=29f34ad49d24"
     },
     {
       "id": "full-config",
@@ -388,10 +387,10 @@
       "documentation": [
         "docs/guides/web-ui/templates-and-configuration.md"
       ],
-      "sha256": "107ba6a71dcf3a6859094602867e4d0b77d35243e605ab4f5edd3e6d15a61fb3",
+      "sha256": "0fc383f7d30317d3978c4cac01cb87a6a707f4fb51a5a8b1008ac92dca9b4ef9",
       "width": 1440,
-      "height": 1305,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-config.png?v=107ba6a71dcf"
+      "height": 1289,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-config.png?v=0fc383f7d303"
     },
     {
       "id": "demo-tune",
@@ -402,16 +401,18 @@
       "output": "demo-tune.png",
       "coveredSections": [
         "new-tune.page",
-        "new-tune.demo-settings"
+        "new-tune.demo-settings",
+        "new-tune.simulator-parameters",
+        "new-tune.simulator-model"
       ],
       "documentation": [
         "docs/guides/web-ui/overview.md",
         "docs/guides/public-simulator-demo.md"
       ],
-      "sha256": "fae4691752dc4c90f9b181843ca579967cd81577bb848e7b3d6fe5e9d244c527",
+      "sha256": "6c9798ae7e66218c16956ef3e4beb26d0d841584eced4f8751914da9f9141c49",
       "width": 1440,
-      "height": 1791,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=fae4691752dc"
+      "height": 1981,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=6c9798ae7e66"
     },
     {
       "id": "demo-history",
@@ -428,10 +429,10 @@
         "docs/guides/public-simulator-demo.md",
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "1419b2b6bea709a4346c2b92a60e563230d2dde025f5f4ebac4ee4fb2fdd7d56",
+      "sha256": "904d89ea609e1c6f206b3a83f89f1ca75575917d34e9d600c9b8244ba10dba17",
       "width": 1440,
       "height": 486,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=1419b2b6bea7"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=904d89ea609e"
     },
     {
       "id": "demo-run-live",
@@ -450,10 +451,10 @@
         "docs/guides/public-simulator-demo.md",
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "74aea9355e3f471d667c98f84ed428ff0aca0c8435741c82500b0edba9d67eb8",
+      "sha256": "ee033231eab1da9f87e84a7a76272cc9bb3399b811ae20ee47e2cbba86ce8d55",
       "width": 1440,
-      "height": 1697,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=74aea9355e3f"
+      "height": 1723,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=ee033231eab1"
     },
     {
       "id": "demo-run-complete",
@@ -472,10 +473,10 @@
         "docs/guides/public-simulator-demo.md",
         "docs/guides/web-ui/runs-and-history.md"
       ],
-      "sha256": "d99a1a87347c0a959fbb121d09c5af8497f91b4802b1993af22de003312769d8",
+      "sha256": "9247b606988d7330bd3b9ed53add814f061f4da73143329c5b679e54c7e214db",
       "width": 1440,
-      "height": 1876,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=d99a1a87347c"
+      "height": 1902,
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9247b606988d"
     }
   ]
 }

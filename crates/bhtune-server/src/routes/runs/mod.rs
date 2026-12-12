@@ -36,7 +36,7 @@ mod validation;
 pub use dto::{
     PreflightCheckResponse, PreflightResponse, PreflightStatus, PreflightTagReadResponse,
 };
-pub use dto::{StartRunRequest, UpdateNotesRequest, WriteRunRequest};
+pub use dto::{SimulatorModel, StartRunRequest, UpdateNotesRequest, WriteRunRequest};
 pub(crate) use handlers::{
     __path_cancel_run, __path_delete_notes, __path_preflight_run, __path_revert_run,
     __path_start_run, __path_update_notes, __path_write_run,

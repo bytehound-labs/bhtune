@@ -1,6 +1,6 @@
 //! Timestamp sources for MRFT samples.
 //!
-//! The simulator advances its FOPDT process by one exact configured step per PV read, so its
+//! The simulator advances its selected physical model by one exact configured step per PV read, so its
 //! MRFT timestamps must advance by that same step rather than by however long the host happened
 //! to take to schedule the read. Live OPC DA timestamps instead project monotonic elapsed time
 //! onto the run's UTC start anchor: real scheduling and driver delays remain visible to the

@@ -61,7 +61,9 @@ jobs:
       # require nightly-only features.
       - uses: ./.github/actions/setup-rust
         with:
-          toolchain: stable
+          # Stable 1.100.1 emits source records that the current coverage tool
+          # cannot merge, producing false zero-hit lines across untouched code.
+          toolchain: 1.98.1
           components: llvm-tools-preview
           cache: true
           tools: cargo-llvm-cov,protoc

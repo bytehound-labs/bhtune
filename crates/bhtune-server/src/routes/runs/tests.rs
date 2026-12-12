@@ -283,7 +283,9 @@ fn cli_and_http_start_requests_share_simulator_defaults() {
 
     let request = cli.as_request();
     assert_eq!(request.sim_gain, 1.0);
+    assert_eq!(request.sim_model, bhtune_driver::SimulatorModel::Fopdt);
     assert_eq!(request.sim_tau, 2.0);
+    assert_eq!(request.sim_tau2, None);
     assert_eq!(request.sim_dead_time, 5.0);
     assert_eq!(request.sim_noise, 0.0);
     assert_eq!(request.sim_seed, 0);
@@ -311,8 +313,12 @@ fn equivalent_cli_and_http_inputs_produce_the_same_validated_request() {
             "MockServer",
             "--sim-gain",
             "0.75",
+            "--sim-model",
+            "sopdt",
             "--sim-tau",
             "1.5",
+            "--sim-tau2",
+            "0.4",
             "--sim-dead-time",
             "0.25",
             "--sim-noise",
@@ -348,7 +354,9 @@ fn equivalent_cli_and_http_inputs_produce_the_same_validated_request() {
     http_request["bridge_host"] = serde_json::json!("127.0.0.1:7600");
     http_request["server"] = serde_json::json!("MockServer");
     http_request["sim_gain"] = serde_json::json!(0.75);
+    http_request["sim_model"] = serde_json::json!("sopdt");
     http_request["sim_tau"] = serde_json::json!(1.5);
+    http_request["sim_tau2"] = serde_json::json!(0.4);
     http_request["sim_dead_time"] = serde_json::json!(0.25);
     http_request["sim_noise"] = serde_json::json!(0.05);
     http_request["sim_seed"] = serde_json::json!(42);

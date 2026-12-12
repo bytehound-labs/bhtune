@@ -8,6 +8,35 @@ use bhtune_runtime::tune::{
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SimulatorModel {
+    #[default]
+    Fopdt,
+    Sopdt,
+    IntegratingSopdt,
+}
+
+impl From<SimulatorModel> for bhtune_driver::SimulatorModel {
+    fn from(value: SimulatorModel) -> Self {
+        match value {
+            SimulatorModel::Fopdt => Self::Fopdt,
+            SimulatorModel::Sopdt => Self::Sopdt,
+            SimulatorModel::IntegratingSopdt => Self::IntegratingSopdt,
+        }
+    }
+}
+
+impl From<bhtune_driver::SimulatorModel> for SimulatorModel {
+    fn from(value: bhtune_driver::SimulatorModel) -> Self {
+        match value {
+            bhtune_driver::SimulatorModel::Fopdt => Self::Fopdt,
+            bhtune_driver::SimulatorModel::Sopdt => Self::Sopdt,
+            bhtune_driver::SimulatorModel::IntegratingSopdt => Self::IntegratingSopdt,
+        }
+    }
+}
+
 fn default_sim_gain() -> f32 {
     DEFAULT_SIM_GAIN
 }
@@ -70,12 +99,17 @@ pub struct StartRunRequest {
     pub bridge_host: Option<String>,
     /// OPC DA server ProgID. Required with `driver: "opcda"`.
     pub server: Option<String>,
+    /// Physical model used by the simulator (`driver: "simulator"` only).
+    #[serde(default)]
+    pub sim_model: SimulatorModel,
     /// Simulator process gain (`driver: "simulator"` only).
     #[serde(default = "default_sim_gain")]
     pub sim_gain: f32,
     /// Simulator process time constant, in seconds (`driver: "simulator"` only).
     #[serde(default = "default_sim_tau")]
     pub sim_tau: f32,
+    /// Secondary time constant for the SOPDT simulator model, in seconds.
+    pub sim_tau2: Option<f32>,
     /// Simulator dead time, in seconds (`driver: "simulator"` only).
     #[serde(default = "default_sim_dead_time")]
     pub sim_dead_time: f32,

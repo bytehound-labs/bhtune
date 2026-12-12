@@ -56,6 +56,7 @@ export async function openOpcDaRunForm(page: Page): Promise<void> {
 
   await page.goto("/runs/new");
   await page.getByLabel("Driver").selectOption("opcda");
+  await loopMapping(page).locator("summary").click();
 }
 
 export function loopMapping(page: Page) {

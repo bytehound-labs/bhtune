@@ -34,7 +34,7 @@ The [Web UI visual reference](docs/guides/web-ui/overview.md) includes dynamical
 screenshots of the Full and Demo workflows. This completed Full-mode run shows calculated PID
 results and the PV/commanded-MV trend.
 
-[![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=a459523a7bbb)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=a459523a7bbb)
+[![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=71b844cb6823)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=71b844cb6823)
 
 ## Installation
 
@@ -121,7 +121,8 @@ tune; neither proves controller write permissions or replaces live-plant safety 
 
 Read the [full documentation site](https://bytehound-labs.github.io/bhtune/) or
 [try the public simulator Demo](https://bhtunedemo.bytehound.ca/), which uses synthetic process
-data without a plant connection. References include the [CLI](docs/reference/cli.md),
+data without a plant connection and selects representative FOPDT, SOPDT, or integrating
+process behavior from the chosen process category. References include the [CLI](docs/reference/cli.md),
 [Rust API](docs/reference/api.md), [configuration](docs/reference/config.md),
 [DCS/PLC templates](docs/dcs-templates.md), [Demo policy](docs/guides/public-simulator-demo.md),
 [end-to-end tutorial](docs/guides/end-to-end-tutorial.md),

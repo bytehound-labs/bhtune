@@ -34,11 +34,11 @@ same database file. The browser does not have its own database or plant connecti
 
 ## Driver choices
 
-| Driver    | Role                                                                  | Time and I/O boundary                                                                                                              |
-| --------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| OPC DA    | Live DCS/PLC connectivity through the published `opcda-bridge` client | The Windows gateway performs COM calls. BHTune supplies UTC-anchored monotonic engine time rather than using a driver's timestamp. |
-| Simulator | Plant-free tuning against an in-process FOPDT model                   | Each PV read advances one configured fixed step. There is no gateway or PID-constant write-back.                                   |
-| Replay    | Validation against a recorded trace                                   | Recorded timestamps are the input. This is a library/test driver, not a selectable CLI production mode.                            |
+| Driver    | Role                                                                     | Time and I/O boundary                                                                                                              |
+| --------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| OPC DA    | Live DCS/PLC connectivity through the published `opcda-bridge` client    | The Windows gateway performs COM calls. BHTune supplies UTC-anchored monotonic engine time rather than using a driver's timestamp. |
+| Simulator | Plant-free tuning against FOPDT, SOPDT, or integrating 2nd-order physics | Each PV read advances one configured exact fixed step. There is no gateway or PID-constant write-back.                             |
+| Replay    | Validation against a recorded trace                                      | Recorded timestamps are the input. This is a library/test driver, not a selectable CLI production mode.                            |
 
 Simulator and replay drivers explicitly report browse/search as unsupported; they do not
 fabricate a plant namespace. The separate `VirtualPid` utility supports closed-loop validation,

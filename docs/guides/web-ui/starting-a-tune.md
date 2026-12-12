@@ -12,17 +12,26 @@ convenience, not a safety boundary.
 ## Simulator form
 
 Choose **Simulator** when learning the workflow or checking a template's PID-unit conversion
-without a plant connection. The form keeps the same layout but disables the OPC server, bridge,
-tag, quality, timeout, and automatic write-back controls because the in-process simulator cannot
-use them. The template remains enabled because it still controls the result convention shown
-after the run. The Simulator parameters section includes a model-information panel describing
-the generic FOPDT transfer function and exact discrete update; see the
-[simulator model guide](../simulator-model.md) for the full reference.
+without a plant connection. OPC-only fields, **Loop mapping**, and automatic PID settings are
+omitted rather than shown as disabled no-op controls. The template remains enabled because it
+still controls the result convention shown after the run. The Simulator parameters section and
+the **Model used** panel follow the selected process type.
+Flow/line pressure use FOPDT, vessel pressure/level use an integrating second-order model, and
+temperature uses SOPDT. The page intentionally has no model selector; most operators only need
+to choose their process category. Each panel shows the representative transfer function and
+exact discrete update. See the [simulator model guide](../simulator-model.md) for the full
+reference.
+
+Simulator direction, process and MV ranges, initial values, physical parameters, noise, and seed
+are all under **Simulator parameters**. On wide screens, the sticky **On this page** outline
+tracks these sections and the page-level action bar keeps **Check readiness**, **Start tune**,
+and the other New Tune actions available while scrolling. The same outline and sticky actions
+are used on run-detail pages.
 
 {/* web-ui-screenshot: full-tune-simulator */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=df25fde5bb15">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=df25fde5bb15" alt="Full mode Simulator New Tune form with live-plant fields disabled" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=9e827f949328">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=9e827f949328" alt="Full mode Simulator New Tune form with live-plant fields disabled" />
   </a>
   <figcaption>Simulator mode disables only controls that require live equipment; process ranges, direction, MRFT parameters, and the template remain active.</figcaption>
 </figure>
@@ -55,8 +64,8 @@ Double-clicking a leaf performs the same quality-checked selection as **Select t
 
 {/* web-ui-screenshot: full-tune-opc */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=5cdc6b0c17d2">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=5cdc6b0c17d2" alt="Full mode OPC DA New Tune form showing connection, test parameters, and Loop mapping" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=c592b7803929">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=c592b7803929" alt="Full mode OPC DA New Tune form showing connection, test parameters, and Loop mapping" />
   </a>
   <figcaption>OPC DA mode exposes the live connection and mapping controls that the simulator disables.</figcaption>
 </figure>
@@ -77,24 +86,24 @@ starts. The endpoint and action are not available in Demo mode.
 
 {/* web-ui-screenshot: full-preflight-report */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=5a8a09849b7e">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=5a8a09849b7e" alt="Full mode read-only tune readiness report showing individual checks and OPC tag reads" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=d5e495095860">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-preflight-report.png?v=d5e495095860" alt="Full mode read-only tune readiness report showing individual checks and OPC tag reads" />
   </a>
   <figcaption>The report presents runtime checks and read-only OPC values without starting a tune or changing the controller.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-opc-server-picker */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=28938a2065f9">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=28938a2065f9" alt="BHTune OPC DA server discovery modal listing available server ProgIDs" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=0a9c6bd1c701">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-server-picker.png?v=0a9c6bd1c701" alt="BHTune OPC DA server discovery modal listing available server ProgIDs" />
   </a>
   <figcaption>Server discovery is on demand and fills the ProgID field when an engineer selects a listed OPC DA server.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-opc-tag-browser */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=912a30b57f47">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=912a30b57f47" alt="BHTune hierarchical OPC tag browser with a selected tag and a successful quality read" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=7bc138ffa6cd">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-browser.png?v=7bc138ffa6cd" alt="BHTune hierarchical OPC tag browser with a selected tag and a successful quality read" />
   </a>
   <figcaption>The tag browser expands one level at a time and reads the originally selected item before it is mapped into the loop.</figcaption>
 </figure>
@@ -127,8 +136,8 @@ available after the index is removed.
 
 {/* web-ui-screenshot: full-opc-search-index-delete-confirmation */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=aea8f9d03246">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=aea8f9d03246" alt="BHTune failed OPC search-index deletion confirmation with an inline retry error" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=d9a227d3ab12">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-search-index-delete-confirmation.png?v=d9a227d3ab12" alt="BHTune failed OPC search-index deletion confirmation with an inline retry error" />
   </a>
   <figcaption>A failed index deletion keeps the exact confirmation copy open and retryable; the underlying index state is unchanged until the retry succeeds.</figcaption>
 </figure>
@@ -153,13 +162,16 @@ not a second source of truth.
 
 {/* web-ui-screenshot: full-opc-tag-applied */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=e8e6b822f62b">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=e8e6b822f62b" alt="BHTune New Tune form showing Area01.FIC101.PV after selecting Area01.FIC101.OUT in the OPC browser" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=08774a132794">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-opc-tag-applied.png?v=08774a132794" alt="BHTune New Tune form showing Area01.FIC101.PV after selecting Area01.FIC101.OUT in the OPC browser" />
   </a>
   <figcaption>After selection, the Tag name and Loop mapping preview show the template's PV suffix applied to the browsed path.</figcaption>
 </figure>
 
-The **Loop mapping** section is the single place to inspect the effective tag set. Tag rows use
+The **Loop mapping** section is the single place to inspect the effective tag set. It starts
+collapsed with a **Template defaults** badge when no overrides are active. A warning badge shows
+the number of active overrides and the section opens automatically for loaded overrides or
+mapping validation errors. Tag rows use
 Template tag or Custom tag sources. Direction and range rows additionally support Fixed value.
 Changing the base Tag name or template resets Custom tag sources and preserves Fixed value
 choices. Use a row's **Reset** or **Reset all mapping overrides** action to return to

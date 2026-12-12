@@ -28,11 +28,14 @@ The Demo tune page is clearly labeled and keeps the controls that affect simulat
 visitors can choose a built-in template, process/controller type, relay and cycle settings,
 noise protection, and bounded simulator physics. Controls that require live equipment are
 omitted from the page rather than presented as no-op options.
-The simulator model remains generic: every current process category uses the same FOPDT physical
-model, while process type changes tuning correlations and defaults. The [simulator model
-guide](simulator-model.md) documents its transfer function, exact discrete update, dead-time
-queue, noise, and simulated timing. The selected template formats calculated PID constants
-using that system's native conventions (for example, gain versus proportional band).
+Process type selects representative FOPDT, SOPDT, or integrating second-order-plus-dead-time
+physics and updates the simulator parameters automatically. There is no model-selector
+dropdown: the form stays focused on the process category. The [simulator model
+guide](simulator-model.md) documents the transfer functions, exact discrete updates, dead-time
+queue, noise, and simulated timing. These first- and second-order examples are illustrative;
+MRFT works on any real-world process or model order. The selected template formats calculated
+PID constants using that system's native conventions (for example, gain versus proportional
+band).
 The interface presents the simulator boundary, history limit, and session lifetime in one
 persistent Demo notice rather than repeating the same warning on each page.
 
@@ -47,32 +50,32 @@ requirements below remain authoritative if images are unavailable.
 
 {/* web-ui-screenshot: demo-tune */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=fae4691752dc">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=fae4691752dc" alt="BHTune Demo simulator tune form with the fixed policy notice and bounded fields" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=6c9798ae7e66">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=6c9798ae7e66" alt="BHTune Demo simulator tune form with the fixed policy notice and bounded fields" />
   </a>
   <figcaption>The Demo form exposes bounded simulator controls and makes live-plant features unavailable.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-history */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=1419b2b6bea7">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=1419b2b6bea7" alt="BHTune Demo visitor history list showing simulator runs for the current session" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=904d89ea609e">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=904d89ea609e" alt="BHTune Demo visitor history list showing simulator runs for the current session" />
   </a>
   <figcaption>History belongs to the current anonymous browser session and is owner-scoped by the server.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-run-live */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=74aea9355e3f">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=74aea9355e3f" alt="BHTune Demo live simulator run with a streaming PV and MV trend" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=ee033231eab1">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=ee033231eab1" alt="BHTune Demo live simulator run with a streaming PV and MV trend" />
   </a>
   <figcaption>The Demo trend uses the same live stream and cancel workflow as Full mode, without plant access.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-run-complete */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=d99a1a87347c">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=d99a1a87347c" alt="BHTune Demo completed simulator run detail with calculated results and diagnostics" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9247b606988d">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9247b606988d" alt="BHTune Demo completed simulator run detail with calculated results and diagnostics" />
   </a>
   <figcaption>Completed Demo runs retain results, samples, and diagnostics for the current visitor.</figcaption>
 </figure>
@@ -146,14 +149,18 @@ contract:
 | Cycles to skip / count |   1 / 2 |                                 0–2 / 1–3 |
 | Noise protection       |     0 s |                                     0–3 s |
 | Process gain           |     1.0 |                                   0.1–5.0 |
-| Time constant          |   0.5 s |                                  0.05–5 s |
+| Time constants         | 0.5 / — |                        τ and τ₂: 0.05–5 s |
 | Dead time              |   1.0 s |                                     0–2 s |
 | PV/MV range            |   0–100 | endpoints -1000–1000; ordered span 1–1000 |
 | Initial PV/MV          | 50 / 50 | within the corresponding configured range |
 | Measurement noise      |       0 |            0–5% of the configured PV span |
 | Random seed            |       0 |                           0–2,147,483,647 |
 
-Demo uses Reverse controller action by default as a simple, consistent convention.
+Process type also selects the model and its bounded gain, lag/dead-time, cycle, and initial
+parameter preset. The **Model used** card updates with the selected physics. The Demo keeps
+the intentionally compact time-constant and dead-time ranges because runs use fixed 200 ms
+sampling with a 30-second whole-run budget. Demo uses Reverse controller action by default as
+a simple, consistent convention.
 
 ## Self-hosting requirements
 

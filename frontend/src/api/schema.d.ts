@@ -913,6 +913,24 @@ export interface components {
        */
       sse_lifetime_secs: number;
     };
+    DemoProcessPreset: {
+      /** Format: int32 */
+      cycles_count: number;
+      /** Format: int32 */
+      cycles_skip: number;
+      /** Format: int32 */
+      noise_protection_secs: number;
+      process_type: components["schemas"]["ProcessType"];
+      /** Format: float */
+      sim_dead_time: number;
+      /** Format: float */
+      sim_gain: number;
+      sim_model: components["schemas"]["SimulatorModel"];
+      /** Format: float */
+      sim_tau: number;
+      /** Format: float */
+      sim_tau2?: number | null;
+    };
     DemoQuotas: {
       /** Format: int64 */
       accepted_start_window_secs: number;
@@ -959,6 +977,7 @@ export interface components {
       controller_types: components["schemas"]["ControllerType"][];
       defaults: components["schemas"]["DemoSimulatorDefaults"];
       limits: components["schemas"]["DemoSimulatorLimits"];
+      process_presets: components["schemas"]["DemoProcessPreset"][];
       process_types: components["schemas"]["ProcessType"][];
       tag_name: string;
       template: string;
@@ -989,12 +1008,15 @@ export interface components {
       sim_initial_mv: number;
       /** Format: float */
       sim_initial_pv: number;
+      sim_model: components["schemas"]["SimulatorModel"];
       /** Format: float */
       sim_noise: number;
       /** Format: int64 */
       sim_seed: number;
       /** Format: float */
       sim_tau: number;
+      /** Format: float */
+      sim_tau2?: number | null;
       tag_name: string;
       template: string;
     };
@@ -1011,6 +1033,7 @@ export interface components {
       sim_gain: components["schemas"]["FloatBounds"];
       sim_seed: components["schemas"]["IntegerBounds"];
       sim_tau: components["schemas"]["FloatBounds"];
+      sim_tau2: components["schemas"]["FloatBounds"];
     };
     /**
      * @description How a DCS expresses the derivative term.
@@ -1296,12 +1319,15 @@ export interface components {
       sim_initial_mv?: number | null;
       /** Format: float */
       sim_initial_pv?: number | null;
+      sim_model?: null | components["schemas"]["SimulatorModel"];
       /** Format: float */
       sim_noise?: number | null;
       /** Format: int64 */
       sim_seed?: number | null;
       /** Format: float */
       sim_tau?: number | null;
+      /** Format: float */
+      sim_tau2?: number | null;
       source_direction?: null | components["schemas"]["ControllerDirection"];
       source_driver?: null | components["schemas"]["TuneDriver"];
       /** Format: float */
@@ -1761,6 +1787,8 @@ export interface components {
      * @enum {string}
      */
     ServerMode: "full" | "demo";
+    /** @enum {string} */
+    SimulatorModel: "fopdt" | "sopdt" | "integrating_sopdt";
     /**
      * @description The bodies of `POST /api/runs` and `POST /api/runs/preflight` contain the per-run tune
      *     inputs. Operational timing values are intentionally absent: both preparation and preflight
@@ -1863,6 +1891,8 @@ export interface components {
        * @description Simulator initial PV (`driver: "simulator"` only).
        */
       sim_initial_pv?: number;
+      /** @description Physical model used by the simulator (`driver: "simulator"` only). */
+      sim_model?: components["schemas"]["SimulatorModel"];
       /**
        * Format: float
        * @description Simulator measurement noise amplitude (`driver: "simulator"` only).
@@ -1878,6 +1908,11 @@ export interface components {
        * @description Simulator process time constant, in seconds (`driver: "simulator"` only).
        */
       sim_tau?: number;
+      /**
+       * Format: float
+       * @description Secondary time constant for the SOPDT simulator model, in seconds.
+       */
+      sim_tau2?: number | null;
       tag_overrides?: null | components["schemas"]["TagOverrides"];
       /** @description PV tag prefix; ignored for `driver: "simulator"`. */
       tagname: string;

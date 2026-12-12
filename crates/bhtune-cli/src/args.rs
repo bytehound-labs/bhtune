@@ -9,6 +9,7 @@
 use std::path::PathBuf;
 
 use bhtune_core::TagOverrides;
+use bhtune_driver::SimulatorModel;
 use bhtune_runtime::tune::{
     DEFAULT_SIM_DEAD_TIME, DEFAULT_SIM_GAIN, DEFAULT_SIM_INITIAL_VALUE, DEFAULT_SIM_NOISE,
     DEFAULT_SIM_SEED, DEFAULT_SIM_TAU, DriverKind, TuneRequest, TuneRequestValidationError,
@@ -105,7 +106,7 @@ pub enum Command {
     Check(CheckArgs),
     /// Run an MRFT tune against a real OPC DA loop or the in-process simulator.
     Tune(TuneArgs),
-    /// Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator.
+    /// Run a zero-configuration demo MRFT tune against the built-in process simulator.
     Simulate(SimulateArgs),
     /// Inspect and manage DCS/PLC templates.
     Template {
@@ -278,8 +279,30 @@ impl From<bhtune_core::ControllerDirection> for DirectionArg {
 pub enum DriverKindArg {
     /// A real OPC DA server, reached through an opcda-bridge gateway.
     Opcda,
-    /// The in-process FOPDT simulator — no external dependency at all.
+    /// The in-process physical simulator — no external dependency at all.
     Simulator,
+}
+
+/// The in-process physical model used by the simulator driver.
+#[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SimulatorModelArg {
+    /// First-order-plus-dead-time.
+    #[default]
+    Fopdt,
+    /// Two first-order lags in series plus dead time.
+    Sopdt,
+    /// An integrator and first-order lag plus dead time.
+    IntegratingSopdt,
+}
+
+impl From<SimulatorModelArg> for SimulatorModel {
+    fn from(value: SimulatorModelArg) -> Self {
+        match value {
+            SimulatorModelArg::Fopdt => Self::Fopdt,
+            SimulatorModelArg::Sopdt => Self::Sopdt,
+            SimulatorModelArg::IntegratingSopdt => Self::IntegratingSopdt,
+        }
+    }
 }
 
 /// The reverse of `DriverKindArg -> TuneDriver` conversions elsewhere in this crate, for
@@ -410,12 +433,18 @@ pub struct TuneArgs {
     #[arg(long)]
     pub server: Option<String>,
 
+    /// Physical model used by the simulator (`--driver simulator` only).
+    #[arg(long, value_enum, default_value = "fopdt")]
+    pub sim_model: SimulatorModelArg,
     /// Simulator process gain (`--driver simulator` only).
     #[arg(long, default_value_t = DEFAULT_SIM_GAIN, value_parser = finite_f32)]
     pub sim_gain: f32,
     /// Simulator process time constant, in seconds (`--driver simulator` only).
     #[arg(long, default_value_t = DEFAULT_SIM_TAU, value_parser = finite_f32)]
     pub sim_tau: f32,
+    /// Secondary time constant for `--sim-model sopdt`, in seconds.
+    #[arg(long, value_parser = finite_f32)]
+    pub sim_tau2: Option<f32>,
     /// Simulator dead time, in seconds (`--driver simulator` only).
     #[arg(long, default_value_t = DEFAULT_SIM_DEAD_TIME, value_parser = finite_f32)]
     pub sim_dead_time: f32,
@@ -530,8 +559,10 @@ impl TryFrom<TuneArgs> for ValidatedTuneRequest {
             },
             bridge_host: args.bridge_host,
             server: args.server,
+            sim_model: args.sim_model.into(),
             sim_gain: args.sim_gain,
             sim_tau: args.sim_tau,
+            sim_tau2: args.sim_tau2,
             sim_dead_time: args.sim_dead_time,
             sim_noise: args.sim_noise,
             sim_seed: args.sim_seed,
@@ -583,6 +614,10 @@ pub struct SimulateArgs {
     pub sim_gain: f32,
     #[arg(long, default_value_t = DEFAULT_SIM_TAU, value_parser = finite_f32)]
     pub sim_tau: f32,
+    #[arg(long, value_enum, default_value = "fopdt")]
+    pub sim_model: SimulatorModelArg,
+    #[arg(long, value_parser = finite_f32)]
+    pub sim_tau2: Option<f32>,
     #[arg(long, default_value_t = DEFAULT_SIM_DEAD_TIME, value_parser = finite_f32)]
     pub sim_dead_time: f32,
     #[arg(long, default_value_t = DEFAULT_SIM_NOISE, value_parser = finite_f32)]
@@ -612,7 +647,7 @@ pub struct SimulateArgs {
     #[arg(long)]
     pub yes: bool,
 
-    /// See `TuneArgs::write_pid`. Note the built-in FOPDT simulator has no PID constant
+    /// See `TuneArgs::write_pid`. Note the built-in process simulator has no PID constant
     /// tags at all (see `build_loop_tags`), so write-back is always skipped for `simulate`
     /// regardless of this flag -- it's accepted here purely so `simulate`'s flag surface
     /// stays a strict defaulted subset of `tune`'s, matching every other field.
@@ -652,8 +687,10 @@ impl SimulateArgs {
             driver: DriverKindArg::Simulator,
             bridge_host: None,
             server: None,
+            sim_model: self.sim_model,
             sim_gain: self.sim_gain,
             sim_tau: self.sim_tau,
+            sim_tau2: self.sim_tau2,
             sim_dead_time: self.sim_dead_time,
             sim_noise: self.sim_noise,
             sim_seed: self.sim_seed,
@@ -1345,10 +1382,44 @@ mod tests {
         assert_eq!(tune.pv_range_high, Some(100.0));
         assert_eq!(tune.mv_range_low, Some(0.0));
         assert_eq!(tune.mv_range_high, Some(100.0));
+        assert_eq!(tune.sim_model, SimulatorModelArg::Fopdt);
+        assert_eq!(tune.sim_tau2, None);
         assert!(matches!(tune.direction, Some(DirectionArg::Reverse)));
         assert!(!tune.yes);
         assert!(tune.write_pid.is_none());
         assert_eq!(tune.output, crate::output::OutputFormat::Table);
+    }
+
+    #[test]
+    fn simulate_args_accept_sopdt_secondary_time_constant() {
+        let cli = Cli::parse_from([
+            "bhtune",
+            "simulate",
+            "--sim-model",
+            "sopdt",
+            "--sim-tau2",
+            "0.4",
+        ]);
+        let simulate = expect_variant!(cli.command, Command::Simulate(s) => s, "Simulate");
+        let tune = simulate.into_tune_args();
+        assert_eq!(tune.sim_model, SimulatorModelArg::Sopdt);
+        assert_eq!(tune.sim_tau2, Some(0.4));
+    }
+
+    #[test]
+    fn simulator_model_args_convert_exhaustively() {
+        assert_eq!(
+            SimulatorModel::from(SimulatorModelArg::Fopdt),
+            SimulatorModel::Fopdt
+        );
+        assert_eq!(
+            SimulatorModel::from(SimulatorModelArg::Sopdt),
+            SimulatorModel::Sopdt
+        );
+        assert_eq!(
+            SimulatorModel::from(SimulatorModelArg::IntegratingSopdt),
+            SimulatorModel::IntegratingSopdt
+        );
     }
 
     #[test]

@@ -36,7 +36,7 @@ complete -c bhtune -n "__fish_bhtune_needs_command" -s h -l help -d 'Print help'
 complete -c bhtune -n "__fish_bhtune_needs_command" -s V -l version -d 'Print version'
 complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "check" -d 'Validate tune inputs and live readings without starting a tune or writing to the loop'
 complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "tune" -d 'Run an MRFT tune against a real OPC DA loop or the in-process simulator'
-complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "simulate" -d 'Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator'
+complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "simulate" -d 'Run a zero-configuration demo MRFT tune against the built-in process simulator'
 complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "template" -d 'Inspect and manage DCS/PLC templates'
 complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "history" -d 'Inspect past tune runs'
 complete -c bhtune -n "__fish_bhtune_needs_command" -f -a "restore-loop" -d 'Restore the recorded pre-tune loop values after an explicitly recoverable orphan'
@@ -59,11 +59,15 @@ complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l cycles-skip -d '
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l cycles-count -d 'Relay cycles to count once the skip period ends (default: looked up per `--process-type`)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l noise-protection-secs -d 'Seconds a switch must persist before it\'s accepted (default: looked up per `--process-type`)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l driver -d 'Which driver backs this tune or preflight check' -r -f -a "opcda\t'A real OPC DA server, reached through an opcda-bridge gateway'
-simulator\t'The in-process FOPDT simulator — no external dependency at all'"
+simulator\t'The in-process physical simulator — no external dependency at all'"
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l bridge-host -d 'opcda-bridge gateway address. bhtune connects to the bridge gateway rather than a DCOM host directly — see AGENTS.md\'s OPC DA integration notes. Only meaningful with `--driver opcda` (default: `crate::config::DEFAULT_BRIDGE_HOST`, overridable via the `BHTUNE_BRIDGE_HOST` env var or the config file\'s `bridge_host` key)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l server -d 'OPC DA server ProgID (legacy: `-s`/`--opcServerID`). Required with `--driver opcda`' -r
+complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-model -d 'Physical model used by the simulator (`--driver simulator` only)' -r -f -a "fopdt\t'First-order-plus-dead-time'
+sopdt\t'Two first-order lags in series plus dead time'
+integrating-sopdt\t'An integrator and first-order lag plus dead time'"
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-gain -d 'Simulator process gain (`--driver simulator` only)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-tau -d 'Simulator process time constant, in seconds (`--driver simulator` only)' -r
+complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-tau2 -d 'Secondary time constant for `--sim-model sopdt`, in seconds' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-dead-time -d 'Simulator dead time, in seconds (`--driver simulator` only)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-noise -d 'Simulator measurement noise amplitude (`--driver simulator` only)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand check" -l sim-seed -d 'Simulator RNG seed, for reproducible noise (`--driver simulator` only)' -r
@@ -108,11 +112,15 @@ complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l cycles-skip -d 'R
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l cycles-count -d 'Relay cycles to count once the skip period ends (default: looked up per `--process-type`)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l noise-protection-secs -d 'Seconds a switch must persist before it\'s accepted (default: looked up per `--process-type`)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l driver -d 'Which driver backs this tune or preflight check' -r -f -a "opcda\t'A real OPC DA server, reached through an opcda-bridge gateway'
-simulator\t'The in-process FOPDT simulator — no external dependency at all'"
+simulator\t'The in-process physical simulator — no external dependency at all'"
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l bridge-host -d 'opcda-bridge gateway address. bhtune connects to the bridge gateway rather than a DCOM host directly — see AGENTS.md\'s OPC DA integration notes. Only meaningful with `--driver opcda` (default: `crate::config::DEFAULT_BRIDGE_HOST`, overridable via the `BHTUNE_BRIDGE_HOST` env var or the config file\'s `bridge_host` key)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l server -d 'OPC DA server ProgID (legacy: `-s`/`--opcServerID`). Required with `--driver opcda`' -r
+complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-model -d 'Physical model used by the simulator (`--driver simulator` only)' -r -f -a "fopdt\t'First-order-plus-dead-time'
+sopdt\t'Two first-order lags in series plus dead time'
+integrating-sopdt\t'An integrator and first-order lag plus dead time'"
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-gain -d 'Simulator process gain (`--driver simulator` only)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-tau -d 'Simulator process time constant, in seconds (`--driver simulator` only)' -r
+complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-tau2 -d 'Secondary time constant for `--sim-model sopdt`, in seconds' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-dead-time -d 'Simulator dead time, in seconds (`--driver simulator` only)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-noise -d 'Simulator measurement noise amplitude (`--driver simulator` only)' -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand tune" -l sim-seed -d 'Simulator RNG seed, for reproducible noise (`--driver simulator` only)' -r
@@ -157,13 +165,17 @@ complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l cycles-count 
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l noise-protection-secs -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-gain -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-tau -r
+complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-model -r -f -a "fopdt\t'First-order-plus-dead-time'
+sopdt\t'Two first-order lags in series plus dead time'
+integrating-sopdt\t'An integrator and first-order lag plus dead time'"
+complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-tau2 -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-dead-time -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-noise -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-seed -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-initial-pv -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l sim-initial-mv -r
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l notes -d 'Operator notes to attach to this run. See [`TuneArgs::notes`]' -r
-complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l write-pid -d 'See `TuneArgs::write_pid`. Note the built-in FOPDT simulator has no PID constant tags at all (see `build_loop_tags`), so write-back is always skipped for `simulate` regardless of this flag -- it\'s accepted here purely so `simulate`\'s flag surface stays a strict defaulted subset of `tune`\'s, matching every other field' -r -f -a "aggressive\t''
+complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l write-pid -d 'See `TuneArgs::write_pid`. Note the built-in process simulator has no PID constant tags at all (see `build_loop_tags`), so write-back is always skipped for `simulate` regardless of this flag -- it\'s accepted here purely so `simulate`\'s flag surface stays a strict defaulted subset of `tune`\'s, matching every other field' -r -f -a "aggressive\t''
 moderate\t''
 sluggish\t''"
 complete -c bhtune -n "__fish_bhtune_using_subcommand simulate" -l output -d 'See `TuneArgs::output`' -r -f -a "table\t'Human-readable text (default)'
@@ -495,7 +507,7 @@ complete -c bhtune -n "__fish_bhtune_using_subcommand opc; and __fish_seen_subco
 complete -c bhtune -n "__fish_bhtune_using_subcommand opc; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "check" -d 'Validate tune inputs and live readings without starting a tune or writing to the loop'
 complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "tune" -d 'Run an MRFT tune against a real OPC DA loop or the in-process simulator'
-complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "simulate" -d 'Run a zero-configuration demo MRFT tune against the built-in FOPDT simulator'
+complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "simulate" -d 'Run a zero-configuration demo MRFT tune against the built-in process simulator'
 complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "template" -d 'Inspect and manage DCS/PLC templates'
 complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "history" -d 'Inspect past tune runs'
 complete -c bhtune -n "__fish_bhtune_using_subcommand help; and not __fish_seen_subcommand_from check tune simulate template history restore-loop export opc help" -f -a "restore-loop" -d 'Restore the recorded pre-tune loop values after an explicitly recoverable orphan'

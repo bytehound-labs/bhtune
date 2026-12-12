@@ -1,7 +1,7 @@
 # bhtune-driver
 
 The asynchronous `Driver` trait and tag-I/O types used by BHTune, with implementations for
-OPC DA, an in-process first-order-plus-dead-time (FOPDT) simulator, and recorded-trace replay.
+OPC DA, in-process FOPDT/SOPDT/integrating-second-order simulation, and recorded-trace replay.
 
 `OpcDaDriver` communicates through the separate `opcda-bridge` gateway; the application does
 not use Windows COM/DCOM directly. `SimulatorDriver` provides a synthetic process for tests

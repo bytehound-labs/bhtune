@@ -14,7 +14,7 @@ use crate::{
 /// Abstracts all tag I/O so `bhtune-core`'s tuning engine never knows what it's talking to.
 ///
 /// `OpcDaDriver` (via the `opcda-bridge` crate) is the primary driver for v1.
-/// `SimulatorDriver` (an in-process FOPDT process model) and `ReplayDriver` (feeding back a
+/// `SimulatorDriver` (in-process physical process models) and `ReplayDriver` (feeding back a
 /// recorded golden-master trace) implement this same trait for CI/demo and validation
 /// respectively. `OpcUaDriver`/`ModbusDriver` are roadmap items expected to slot in later
 /// without requiring any change to this trait or to `bhtune-core` — that's the entire point
