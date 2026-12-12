@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, ErrorBanner, InlineStatus } from "./ui";
+import { Button, ErrorBanner, InlineStatus, NumberField } from "./ui";
 
 afterEach(cleanup);
 
@@ -33,6 +33,51 @@ describe("ErrorBanner", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "The request could not be completed.",
     );
+  });
+});
+
+describe("NumberField", () => {
+  it("exposes hint text as part of its accessible description", () => {
+    render(
+      <NumberField
+        label="Noise protection (s)"
+        value={3}
+        onChange={() => undefined}
+        hint="Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters."
+      />,
+    );
+
+    const input = screen.getByRole("spinbutton", {
+      name: "Noise protection (s)",
+      description:
+        "Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters.",
+    });
+    const hintId = input.getAttribute("aria-describedby");
+
+    expect(hintId).toBeDefined();
+    expect(hintId?.endsWith("-hint")).toBe(true);
+    expect(document.getElementById(hintId ?? "")?.classList).toContain(
+      "text-slate-500",
+    );
+  });
+
+  it("preserves hint and error feedback as an accessible description", () => {
+    render(
+      <NumberField
+        label="Cycles to count"
+        value={0}
+        onChange={() => undefined}
+        hint="Choose at least one cycle."
+        error="Must be greater than zero."
+      />,
+    );
+
+    const input = screen.getByRole("spinbutton", {
+      name: "Cycles to count",
+      description: "Choose at least one cycle. Must be greater than zero.",
+    });
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toHaveLength(2);
   });
 });
 

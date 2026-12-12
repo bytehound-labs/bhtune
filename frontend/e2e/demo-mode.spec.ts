@@ -430,6 +430,12 @@ test.describe("Demo mode contract", () => {
     ).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Tune" })).toBeVisible();
     await expect(page.getByRole("link", { name: "History" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Docs (opens in a new tab)" }),
+    ).toHaveAttribute(
+      "href",
+      "https://bytehound-labs.github.io/bhtune/version?v=0.1.0",
+    );
     await expect(page.getByRole("alert")).toContainText(
       "State-changing Demo actions are blocked at this address.",
     );
@@ -471,7 +477,11 @@ test.describe("Demo mode contract", () => {
     await expect(page.getByLabel("Relay amplitude (%)")).toHaveValue("10");
     await expect(page.getByLabel("Cycles to skip")).toHaveValue("1");
     await expect(page.getByLabel("Cycles to count")).toHaveValue("2");
-    await expect(page.getByLabel("Noise protection (s)")).toHaveValue("0");
+    const noiseProtection = page.getByLabel("Noise protection (s)");
+    await expect(noiseProtection).toHaveValue("0");
+    await expect(noiseProtection).toHaveAccessibleDescription(
+      "Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters.",
+    );
     await expect(page.getByLabel("Process gain")).toHaveValue("1");
     await expect(page.getByLabel("Time constant τ (s)")).toHaveValue("0.5");
     await expect(page.getByLabel("Dead time (s)")).toHaveValue("1");

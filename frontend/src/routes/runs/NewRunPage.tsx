@@ -596,15 +596,6 @@ export function NewRunPage({
         }
         actions={
           <>
-            {!isDemo && (
-              <Button
-                loading={preflight.isPending}
-                disabled={preflight.isPending || startRun.isPending}
-                onClick={checkReadiness}
-              >
-                Check readiness
-              </Button>
-            )}
             <Button
               variant="primary"
               disabled={startRun.isPending || preflight.isPending}
@@ -615,6 +606,15 @@ export function NewRunPage({
             <Link to="/runs">
               <Button>Cancel</Button>
             </Link>
+            {!isDemo && (
+              <Button
+                loading={preflight.isPending}
+                disabled={preflight.isPending || startRun.isPending}
+                onClick={checkReadiness}
+              >
+                Check readiness
+              </Button>
+            )}
             {!isDemo && (
               <Button onClick={resetToDefaults}>Reset to defaults</Button>
             )}

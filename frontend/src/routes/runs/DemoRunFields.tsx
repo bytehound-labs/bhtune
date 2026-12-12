@@ -112,6 +112,7 @@ export function DemoRunFields({
           step={1}
           required
           error={fieldError("noiseProtectionSecs")}
+          hint="Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters."
         />
         <p className="text-sm text-slate-400 sm:col-span-2">
           The server fixes the tag identity. It uses{" "}

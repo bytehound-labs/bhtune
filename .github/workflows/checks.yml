@@ -494,6 +494,9 @@ jobs:
       - name: Typecheck
         run: pnpm --filter bhtune-website run typecheck
 
+      - name: Test versioned documentation routing
+        run: pnpm --filter bhtune-website run test
+
       - name: Build (also a broken-link/anchor drift gate for docs/)
         run: pnpm --filter bhtune-website run build
 

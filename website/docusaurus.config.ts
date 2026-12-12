@@ -39,6 +39,10 @@ const config: Config = {
   organizationName: "bytehound-labs",
   projectName: "bhtune",
 
+  customFields: {
+    docsVersions: versionedVersions,
+  },
+
   // A doc referencing a renamed/deleted page fails the build rather than
   // shipping a dead link -- this is the cheapest drift gate this site has.
   onBrokenLinks: "throw",

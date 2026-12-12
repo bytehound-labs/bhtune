@@ -26,8 +26,10 @@ than silently ignored.
 
 The Demo tune page is clearly labeled and keeps the controls that affect simulator behavior:
 visitors can choose a built-in template, process/controller type, relay and cycle settings,
-noise protection, and bounded simulator physics. Controls that require live equipment are
-omitted from the page rather than presented as no-op options.
+noise protection, and bounded simulator physics. Noise protection is a minimum holdoff between
+relay switches, not a filter on simulator samples. Too much process noise can cause false or
+incorrect switches and make the resulting PID calculations unreliable. Controls that require
+live equipment are omitted from the page rather than presented as no-op options.
 Process type selects representative FOPDT, SOPDT, or integrating second-order-plus-dead-time
 physics and updates the simulator parameters automatically. There is no model-selector
 dropdown: the form stays focused on the process category. The [simulator model
@@ -50,32 +52,32 @@ requirements below remain authoritative if images are unavailable.
 
 {/* web-ui-screenshot: demo-tune */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=6c9798ae7e66">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=6c9798ae7e66" alt="BHTune Demo simulator tune form with the fixed policy notice and bounded fields" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=801c3bd01fdd">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=801c3bd01fdd" alt="BHTune Demo simulator tune form with the fixed policy notice and bounded fields" />
   </a>
   <figcaption>The Demo form exposes bounded simulator controls and makes live-plant features unavailable.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-history */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=904d89ea609e">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=904d89ea609e" alt="BHTune Demo visitor history list showing simulator runs for the current session" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=0cbc7f423427">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=0cbc7f423427" alt="BHTune Demo visitor history list showing simulator runs for the current session" />
   </a>
   <figcaption>History belongs to the current anonymous browser session and is owner-scoped by the server.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-run-live */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=ee033231eab1">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=ee033231eab1" alt="BHTune Demo live simulator run with a streaming PV and MV trend" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=a58b1708fd7e">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=a58b1708fd7e" alt="BHTune Demo live simulator run with a streaming PV and MV trend" />
   </a>
   <figcaption>The Demo trend uses the same live stream and cancel workflow as Full mode, without plant access.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-run-complete */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9247b606988d">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9247b606988d" alt="BHTune Demo completed simulator run detail with calculated results and diagnostics" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9753c417d28e">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=9753c417d28e" alt="BHTune Demo completed simulator run detail with calculated results and diagnostics" />
   </a>
   <figcaption>Completed Demo runs retain results, samples, and diagnostics for the current visitor.</figcaption>
 </figure>
@@ -155,6 +157,9 @@ contract:
 | Initial PV/MV          | 50 / 50 | within the corresponding configured range |
 | Measurement noise      |       0 |            0–5% of the configured PV span |
 | Random seed            |       0 |                           0–2,147,483,647 |
+
+Noise protection applies the same minimum-delay rule as Full mode. It does not remove
+measurement noise; it only controls how soon MRFT may issue another relay switch.
 
 Process type also selects the model and its bounded gain, lag/dead-time, cycle, and initial
 parameter preset. The **Model used** card updates with the selected physics. The Demo keeps

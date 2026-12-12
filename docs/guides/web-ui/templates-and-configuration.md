@@ -16,16 +16,16 @@ place.
 
 {/* web-ui-screenshot: full-template-list */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-list.png?v=2c4cc4f7063c">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-list.png?v=2c4cc4f7063c" alt="BHTune Templates page listing available DCS and PLC templates" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-list.png?v=5a16d4b319bb">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-list.png?v=5a16d4b319bb" alt="BHTune Templates page listing available DCS and PLC templates" />
   </a>
   <figcaption>The template list identifies the available mapping catalog and its ownership origin.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-template-detail */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-detail.png?v=2843c2dbdc08">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-detail.png?v=2843c2dbdc08" alt="BHTune template detail page showing identity, behavior, tag suffixes, and mode values" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-detail.png?v=611a4a854f01">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-detail.png?v=611a4a854f01" alt="BHTune template detail page showing identity, behavior, tag suffixes, and mode values" />
   </a>
   <figcaption>Template detail groups the mapping into identity, behavior, suffixes, and raw mode values.</figcaption>
 </figure>
@@ -48,24 +48,24 @@ definitions cause them to return on the next startup if a source-backed row is r
 
 {/* web-ui-screenshot: full-template-create */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-create.png?v=d169d2aa014e">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-create.png?v=d169d2aa014e" alt="BHTune New template form with identity, behavior, suffix, and mode-value sections" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-create.png?v=eecd60f190b8">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-create.png?v=eecd60f190b8" alt="BHTune New template form with identity, behavior, suffix, and mode-value sections" />
   </a>
   <figcaption>Create a user-owned template by filling the same fields documented in the template catalog reference.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-template-edit */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-edit.png?v=878d2666f370">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-edit.png?v=878d2666f370" alt="BHTune edit-template form with the existing template name locked" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-edit.png?v=77f62cd4cf74">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-edit.png?v=77f62cd4cf74" alt="BHTune edit-template form with the existing template name locked" />
   </a>
   <figcaption>Edit preserves the template identity; the locked Name field prevents an unsupported rename.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: full-template-delete-confirmation */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-delete-confirmation.png?v=29f34ad49d24">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-delete-confirmation.png?v=29f34ad49d24" alt="BHTune failed user-template deletion confirmation with an inline retry error" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-delete-confirmation.png?v=8b8a875ba6e0">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-template-delete-confirmation.png?v=8b8a875ba6e0" alt="BHTune failed user-template deletion confirmation with an inline retry error" />
   </a>
   <figcaption>A failed user-template deletion keeps the row and confirmation dialog intact until the retry succeeds.</figcaption>
 </figure>
@@ -95,8 +95,8 @@ not reinterpret a run already in progress or its recovery policy.
 
 {/* web-ui-screenshot: full-config */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-config.png?v=0fc383f7d303">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-config.png?v=0fc383f7d303" alt="BHTune Configuration page showing OPC quality, retention, timing, safety, and guidance sections" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-config.png?v=3b188ebe8ab6">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-config.png?v=3b188ebe8ab6" alt="BHTune Configuration page showing OPC quality, retention, timing, safety, and guidance sections" />
   </a>
   <figcaption>Configuration keeps global quality, retention, timing, and safety policy in one reviewed surface.</figcaption>
 </figure>

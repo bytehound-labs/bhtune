@@ -26,6 +26,11 @@ switches are counted (letting initial transients settle out), and noise-protecti
 around each switch. These are exactly the same refinements the legacy tool implemented, ported
 unchanged.
 
+Noise protection is a minimum holdoff between relay switches; it does not filter PV samples.
+If process noise is too large, it can still make the relay interpret noisy PV crossings as
+false or incorrect switches, producing unreliable PID calculations. Choose a holdoff that
+allows the intended oscillation to be observed without permitting unnecessary switches.
+
 ## What actually happens during a test
 
 1. **BHTune reads the loop's current state** — PV, MV, ranges, mode, and controller direction —
@@ -43,7 +48,8 @@ unchanged.
 5. **The first few cycles are skipped** (the visible Process defaults are selected per process
    type) before any switch is counted, and then a fixed number of cycles are counted to measure
    the steady-state oscillation. Noise-protection delays around relay switches are also shown as
-   process defaults in the New tune form.
+   process defaults in the New tune form. Each delay is the minimum holdoff before another
+   relay switch, not a sample filter.
 6. **On the final step, the MV snaps back to its starting value** rather than taking one more
    full relay step — so the loop is left close to where it started, not mid-swing.
 7. **The loop is restored** on a best-effort basis — see

@@ -49,6 +49,11 @@ test.describe("app shell", () => {
     await expect(page.getByRole("link", { name: "Templates" })).toBeVisible();
     await expect(page.getByRole("link", { name: "History" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Config" })).toBeVisible();
+    const docsLink = page.getByRole("link", {
+      name: "Docs (opens in a new tab)",
+    });
+    await expect(docsLink).toBeVisible();
+    await expect(docsLink).toHaveAttribute("target", "_blank");
     await expect(
       page.getByRole("button", { name: "Reset to defaults" }),
     ).toBeVisible();
@@ -67,6 +72,10 @@ test.describe("app shell", () => {
     const healthResponse = await page.request.get("/api/health");
     expect(healthResponse.ok()).toBeTruthy();
     const health = (await healthResponse.json()) as { version: string };
+    await expect(docsLink).toHaveAttribute(
+      "href",
+      `https://bytehound-labs.github.io/bhtune/version?v=${encodeURIComponent(health.version)}`,
+    );
     await expect(
       page.getByText(`v${health.version}`, { exact: true }),
     ).toBeVisible();
@@ -159,6 +168,13 @@ test.describe("app shell", () => {
         ).toBeEnabled(),
       ),
     );
+    await expect(
+      page.getByRole("spinbutton", {
+        name: startsWithLabel("Noise protection (s)"),
+        description:
+          "Minimum delay between relay switches. High process noise can trigger false relay switches and produce unreliable PID parameters.",
+      }),
+    ).toBeVisible();
   });
 
   test("opens every New Tune section by default and toggles each section", async ({
