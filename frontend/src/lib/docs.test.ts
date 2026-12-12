@@ -21,5 +21,11 @@ describe("docsUrlForVersion", () => {
     expect(docsUrlForVersion("01.2.3")).toBe(
       "https://bytehound-labs.github.io/bhtune/",
     );
+    expect(docsUrlForVersion("0.1.0-01")).toBe(
+      "https://bytehound-labs.github.io/bhtune/",
+    );
+    expect(docsUrlForVersion("0.1.0+")).toBe(
+      "https://bytehound-labs.github.io/bhtune/",
+    );
   });
 });

@@ -18,30 +18,62 @@ const DOCS_PAGE_ALLOWLIST = Object.freeze([
  * @property {string} [archiveUrl]
  */
 
-const SEMVER_PATTERN =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+const CORE_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const IDENTIFIER_PATTERN = /^[0-9A-Za-z-]+$/;
+const DIGITS_PATTERN = /^\d+$/;
+
+/**
+ * @param {string} value
+ */
+function isValidBuild(value) {
+  return (
+    value.length > 0 &&
+    value.split(".").every((identifier) => IDENTIFIER_PATTERN.test(identifier))
+  );
+}
+
+/**
+ * @param {string} value
+ */
+function isValidPrerelease(value) {
+  if (value.length === 0) {
+    return false;
+  }
+  return value.split(".").every((identifier) => {
+    if (!IDENTIFIER_PATTERN.test(identifier)) {
+      return false;
+    }
+    return !(
+      DIGITS_PATTERN.test(identifier) &&
+      identifier.length > 1 &&
+      identifier.startsWith("0")
+    );
+  });
+}
 
 /**
  * @param {string} value
  */
 function parseSemVer(value) {
-  const match = SEMVER_PATTERN.exec(value);
+  const plusIndex = value.indexOf("+");
+  const withoutBuild = plusIndex >= 0 ? value.slice(0, plusIndex) : value;
+  if (plusIndex >= 0 && !isValidBuild(value.slice(plusIndex + 1))) {
+    return null;
+  }
+
+  const dashIndex = withoutBuild.indexOf("-");
+  const core = dashIndex >= 0 ? withoutBuild.slice(0, dashIndex) : withoutBuild;
+  const match = CORE_VERSION_PATTERN.exec(core);
   if (!match) {
     return null;
   }
 
-  const prerelease = match[4];
-  if (
-    prerelease
-      ?.split(".")
-      .some(
-        (identifier) =>
-          /^\d+$/.test(identifier) &&
-          identifier.length > 1 &&
-          identifier[0] === "0",
-      )
-  ) {
-    return null;
+  let prerelease;
+  if (dashIndex >= 0) {
+    prerelease = withoutBuild.slice(dashIndex + 1);
+    if (!isValidPrerelease(prerelease)) {
+      return null;
+    }
   }
 
   return {
@@ -59,7 +91,10 @@ function compareNumericIdentifier(left, right) {
   if (left.length !== right.length) {
     return left.length < right.length ? -1 : 1;
   }
-  return left === right ? 0 : left < right ? -1 : 1;
+  if (left === right) {
+    return 0;
+  }
+  return left < right ? -1 : 1;
 }
 
 /**
@@ -92,8 +127,12 @@ function resolveAllowedPage(page) {
  * @param {string} page
  */
 function routeFor(kind, version, page) {
-  const prefix =
-    kind === "latest" ? "/" : kind === "next" ? "/next/" : `/${version}/`;
+  let prefix = `/${version}/`;
+  if (kind === "latest") {
+    prefix = "/";
+  } else if (kind === "next") {
+    prefix = "/next/";
+  }
   return `${prefix}${page}`;
 }
 
