@@ -314,7 +314,10 @@ test.describe("post-tune PID actions", () => {
       "open",
       "",
     );
-    await detailSection(page, "Summary").locator("summary").click();
+    await page
+      .getByRole("navigation", { name: "On this page" })
+      .getByRole("button", { name: "Summary" })
+      .click();
     await expect(detailSection(page, "Summary")).toHaveAttribute("open", "");
 
     const reviewTrigger = resultsSection(page)

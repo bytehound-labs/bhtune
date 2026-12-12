@@ -9,9 +9,7 @@ export function WriteBackFields({
   fieldError,
 }: Pick<NewRunSectionProps, "form" | "onChange" | "fieldError">) {
   const isSimulator = form.driver === "simulator";
-  const disabledHint = isSimulator
-    ? "Disabled — the simulator has no PID constant tags to write to."
-    : undefined;
+  if (isSimulator) return null;
 
   return (
     <FormSection
@@ -27,19 +25,14 @@ export function WriteBackFields({
         options={RESPONSE_LEVELS}
         displayLabel={(value) => RESPONSE_LEVEL_LABELS[value]}
         placeholder="Do not apply automatically"
-        disabled={isSimulator}
-        hint={disabledHint}
+        hint={undefined}
         error={fieldError("writePid")}
       />
       <CheckboxField
         label="Allow automatic PID write"
         checked={form.yes}
         onChange={(value) => onChange("yes", value)}
-        disabled={isSimulator}
-        hint={
-          disabledHint ??
-          "Required when automatic PID settings are selected — applying changes to a live loop without a prompt must be deliberate."
-        }
+        hint="Required when automatic PID settings are selected — applying changes to a live loop without a prompt must be deliberate."
         error={fieldError("yes")}
       />
     </FormSection>

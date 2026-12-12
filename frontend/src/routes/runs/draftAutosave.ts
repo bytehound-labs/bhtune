@@ -207,8 +207,8 @@ export function formFromDraft(draft: NewRunDraft): FormState {
     simInitialPv: draftNumber(draft.sim_initial_pv, initialForm.simInitialPv),
     simInitialMv: draftNumber(draft.sim_initial_mv, initialForm.simInitialMv),
     tagOverrides: formTagOverrides(draft.tag_overrides),
-    writePid: draft.write_pid ?? "",
-    yes: draft.yes ?? initialForm.yes,
+    writePid: driver === "opcda" ? (draft.write_pid ?? "") : "",
+    yes: driver === "opcda" ? (draft.yes ?? initialForm.yes) : false,
   };
 }
 
@@ -264,8 +264,8 @@ export function draftFromForm(form: FormState): NewRunDraft {
     sim_initial_pv: toNullable(form.simInitialPv),
     sim_initial_mv: toNullable(form.simInitialMv),
     tag_overrides: tagOverridesFromForm(form) ?? null,
-    write_pid: form.writePid || null,
-    yes: form.yes,
+    write_pid: form.driver === "opcda" ? form.writePid || null : null,
+    yes: form.driver === "opcda" ? form.yes : false,
   };
 }
 

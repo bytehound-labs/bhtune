@@ -53,16 +53,22 @@ export function PageHeading({
   titleActions,
   actions,
   documentationId,
+  sticky = false,
 }: {
   readonly title: string;
   readonly description?: string;
   readonly titleActions?: ReactNode;
   readonly actions?: ReactNode;
   readonly documentationId?: string;
+  readonly sticky?: boolean;
 }) {
   return (
     <div
-      className="mb-6 flex flex-col items-start justify-between gap-4 min-[1025px]:flex-row"
+      className={`flex flex-col items-start justify-between gap-4 min-[1025px]:flex-row ${
+        sticky
+          ? "sticky top-0 z-30 -mx-2 mb-6 rounded-lg border border-slate-800 bg-slate-950/95 px-2 py-3 shadow-lg shadow-slate-950/40 backdrop-blur min-[1025px]:px-3"
+          : "mb-6"
+      }`}
       data-doc-section={documentationId}
     >
       <div className="flex min-w-0 flex-wrap items-start gap-3">
@@ -225,6 +231,7 @@ export function CollapsibleSection({
   trailing,
   className = "mb-6",
   documentationId,
+  autoExpand = 0,
 }: {
   readonly title: string;
   readonly children: ReactNode;
@@ -232,11 +239,13 @@ export function CollapsibleSection({
   readonly trailing?: ReactNode;
   readonly className?: string;
   readonly documentationId?: string;
+  readonly autoExpand?: number;
 }) {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [isOpen, setIsOpen] = useState(defaultOpen || autoExpand > 0);
 
   return (
     <details
+      style={{ scrollMarginTop: "7rem" }}
       className={`group ${className}`}
       open={isOpen}
       onToggle={(event) => setIsOpen(event.currentTarget.open)}
@@ -776,12 +785,16 @@ export function FormSection({
   collapsible = false,
   defaultOpen = false,
   documentationId,
+  trailing,
+  autoExpand = 0,
 }: {
   readonly title: string;
   readonly children: ReactNode;
   readonly collapsible?: boolean;
   readonly defaultOpen?: boolean;
   readonly documentationId?: string;
+  readonly trailing?: ReactNode;
+  readonly autoExpand?: number;
 }) {
   const content = (
     <Card>
@@ -794,9 +807,12 @@ export function FormSection({
   if (collapsible) {
     return (
       <CollapsibleSection
+        key={`${title}:${autoExpand}`}
         title={title}
         defaultOpen={defaultOpen}
         documentationId={documentationId}
+        trailing={trailing}
+        autoExpand={autoExpand}
       >
         {content}
       </CollapsibleSection>

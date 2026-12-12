@@ -82,6 +82,10 @@ function mappingRow(page: Page, label: string) {
 }
 
 async function setCustomTag(page: Page, label: string, value: string) {
+  const mapping = loopMapping(page);
+  if ((await mapping.getAttribute("open")) === null) {
+    await mapping.locator("summary").click();
+  }
   const row = mappingRow(page, label);
   await row.getByRole("button", { name: "Custom tag", exact: true }).click();
   await row.getByLabel(`${label} custom tag`).fill(value);
@@ -282,6 +286,12 @@ test.describe("New Tune draft persistence", () => {
       "Yokogawa.CSHIS_OPC.1",
     );
     await expect(page.getByLabel("Tag name")).toHaveValue("FIC101");
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    if ((await loopMapping(page).getAttribute("open")) === null) {
+      await loopMapping(page).locator("summary").click();
+    }
     await expect(
       mappingRow(page, "Manipulated variable (MV)").getByLabel(
         "Manipulated variable (MV) custom tag",
@@ -352,6 +362,10 @@ test.describe("New Tune draft persistence", () => {
       "Yokogawa.CSHIS_OPC.1",
     );
     await expect(page.getByLabel("Tag name")).toHaveValue("FIC101");
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await expect(loopMapping(page)).toHaveAttribute("open", "");
     await expect(
       mappingRow(page, "Manipulated variable (MV)").getByLabel(
         "Manipulated variable (MV) custom tag",
@@ -378,6 +392,40 @@ test.describe("New Tune draft persistence", () => {
     await expect(page.getByLabel("Process gain")).toHaveValue("2.75");
     await expect(page.getByLabel("Time constant τ (s)")).toHaveValue("1.25");
     await expect(page.getByLabel("Dead time (s)")).toHaveValue("0.4");
+  });
+
+  test("does not restore PID write consent when switching from Simulator to OPC DA", async ({
+    page,
+  }) => {
+    await page.goto("/runs/new");
+    await waitForDraftHydration(page);
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await page
+      .getByRole("combobox", {
+        name: "Apply PID settings on completion",
+      })
+      .selectOption("moderate");
+    await page
+      .getByRole("checkbox", { name: "Allow automatic PID write" })
+      .check();
+    await waitForDraftSave(page);
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("simulator");
+    await waitForDraftSave(page);
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await expect(
+      page.getByRole("combobox", {
+        name: "Apply PID settings on completion",
+      }),
+    ).toHaveValue("");
+    await expect(
+      page.getByRole("checkbox", { name: "Allow automatic PID write" }),
+    ).not.toBeChecked();
   });
 
   test("refreshes hidden simulator presets when process type changes on OPC DA", async ({
@@ -455,6 +503,10 @@ test.describe("New Tune draft persistence", () => {
     await page.getByRole("button", { name: "Duplicate this run" }).click();
     await expect(page).toHaveURL(/\/runs\/new$/);
     await expect(page.getByLabel("Tag name")).toHaveValue("Duplicate.Loop.PV");
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await expect(loopMapping(page)).toHaveAttribute("open", "");
     await expect(page.getByLabel("Cycles to skip")).toHaveValue("1");
     await expect(page.getByLabel("Cycles to count")).toHaveValue("2");
     await expect(page.getByLabel("Noise protection (s)")).toHaveValue("0");
@@ -473,6 +525,10 @@ test.describe("New Tune draft persistence", () => {
 
     await waitForDraftHydration(page);
     await expect(page.getByLabel("Tag name")).toHaveValue("Duplicate.Loop.PV");
+    await page
+      .getByRole("combobox", { name: "Driver", exact: true })
+      .selectOption("opcda");
+    await expect(loopMapping(page)).toHaveAttribute("open", "");
     await expect(page.getByLabel("Cycles to skip")).toHaveValue("1");
     await expect(page.getByLabel("Cycles to count")).toHaveValue("2");
     await expect(page.getByLabel("Noise protection (s)")).toHaveValue("0");
@@ -648,13 +704,12 @@ test.describe("New Tune draft persistence", () => {
     await expect(page.getByLabel("Cycles to skip")).toHaveValue("1");
     await expect(page.getByLabel("Cycles to count")).toHaveValue("2");
     await expect(page.getByLabel("Noise protection (s)")).toHaveValue("3");
-    const mvRow = mappingRow(page, "Manipulated variable (MV)");
+    await expect(page.getByText("Loop mapping", { exact: true })).toHaveCount(
+      0,
+    );
     await expect(
-      mvRow.getByRole("button", { name: "Template tag", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      mvRow.getByText("Inactive for Simulator", { exact: true }),
-    ).toBeVisible();
+      page.getByText("Automatic PID settings", { exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByLabel("Notes")).toHaveValue("");
   });
 

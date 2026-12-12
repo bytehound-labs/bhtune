@@ -152,7 +152,7 @@ export function AppLayout({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/40">
-        <div className="mx-auto flex max-w-5xl flex-col items-stretch gap-4 px-4 py-4 min-[1025px]:flex-row min-[1025px]:items-center min-[1025px]:justify-between min-[1025px]:gap-4 min-[1025px]:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-stretch gap-4 px-4 py-4 min-[1025px]:flex-row min-[1025px]:items-center min-[1025px]:justify-between min-[1025px]:gap-4 min-[1025px]:px-6">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-5 gap-y-3 min-[1025px]:justify-start min-[1025px]:gap-8">
             <span className="text-lg font-semibold tracking-tight">BHTune</span>
             <nav aria-label="Main navigation" className="flex flex-wrap gap-2">
@@ -214,7 +214,7 @@ export function AppLayout({
         </div>
       )}
       <main
-        className="mx-auto max-w-5xl px-4 py-6 min-[1025px]:px-6 min-[1025px]:py-8"
+        className="mx-auto max-w-6xl px-4 py-6 min-[1025px]:px-6 min-[1025px]:py-8"
         data-doc-screenshot-content
       >
         <Outlet />

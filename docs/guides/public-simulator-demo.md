@@ -50,32 +50,32 @@ requirements below remain authoritative if images are unavailable.
 
 {/* web-ui-screenshot: demo-tune */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=dbd0fc7e50c2">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=dbd0fc7e50c2" alt="BHTune Demo simulator tune form with the fixed policy notice and bounded fields" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=b29766bb2f92">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=b29766bb2f92" alt="BHTune Demo simulator tune form with the fixed policy notice and bounded fields" />
   </a>
   <figcaption>The Demo form exposes bounded simulator controls and makes live-plant features unavailable.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-history */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=1419b2b6bea7">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=1419b2b6bea7" alt="BHTune Demo visitor history list showing simulator runs for the current session" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=bfaac91cc906">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-history.png?v=bfaac91cc906" alt="BHTune Demo visitor history list showing simulator runs for the current session" />
   </a>
   <figcaption>History belongs to the current anonymous browser session and is owner-scoped by the server.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-run-live */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=74aea9355e3f">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=74aea9355e3f" alt="BHTune Demo live simulator run with a streaming PV and MV trend" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=8632d82d2c06">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-live.png?v=8632d82d2c06" alt="BHTune Demo live simulator run with a streaming PV and MV trend" />
   </a>
   <figcaption>The Demo trend uses the same live stream and cancel workflow as Full mode, without plant access.</figcaption>
 </figure>
 
 {/* web-ui-screenshot: demo-run-complete */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=d99a1a87347c">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=d99a1a87347c" alt="BHTune Demo completed simulator run detail with calculated results and diagnostics" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=93a5284c422d">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-run-complete.png?v=93a5284c422d" alt="BHTune Demo completed simulator run detail with calculated results and diagnostics" />
   </a>
   <figcaption>Completed Demo runs retain results, samples, and diagnostics for the current visitor.</figcaption>
 </figure>

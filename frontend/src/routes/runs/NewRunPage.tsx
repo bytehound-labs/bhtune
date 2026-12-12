@@ -21,6 +21,10 @@ import {
 import { useTemplates } from "../../api/templates";
 import { OpcTagBrowserModal } from "../../components/OpcTagBrowserModal";
 import { Button, ErrorBanner, PageHeading } from "../../components/ui";
+import {
+  PageWithOutline,
+  type SectionOutlineItem,
+} from "../../components/SectionOutline";
 import { replaceTagSuffix } from "../../lib/opcTags";
 import { ConnectionFields } from "./ConnectionFields";
 import { DemoRunFields } from "./DemoRunFields";
@@ -171,6 +175,7 @@ export function NewRunPage({
     JSON.stringify(demoDraftFromForm(resolvedInitialForm)),
   );
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [mappingValidationAttempt, setMappingValidationAttempt] = useState(0);
   const validationField = validationError
     ? validationFieldForError(form, validationError)
     : undefined;
@@ -194,6 +199,37 @@ export function NewRunPage({
   const activeTemplate = templates.data?.find(
     (template) => template.name === form.template,
   );
+  const outlineItems = useMemo<readonly SectionOutlineItem[]>(() => {
+    if (isDemo) {
+      return [
+        { id: "new-tune.demo-settings", label: "Demo tune settings" },
+        {
+          id: "new-tune.simulator-parameters",
+          label: "Simulator parameters",
+        },
+        { id: "new-tune.simulator-model", label: "Model used" },
+      ];
+    }
+    return [
+      { id: "new-tune.connection", label: "Connection" },
+      { id: "new-tune.test-parameters", label: "Test parameters" },
+      ...(form.driver === "simulator"
+        ? [
+            {
+              id: "new-tune.simulator-parameters",
+              label: "Simulator parameters",
+            },
+            { id: "new-tune.simulator-model", label: "Model used" },
+          ]
+        : [
+            { id: "new-tune.loop-mapping", label: "Loop mapping" },
+            {
+              id: "new-tune.automatic-pid",
+              label: "Automatic PID settings",
+            },
+          ]),
+    ];
+  }, [form.driver, isDemo]);
 
   useEffect(() => {
     if (!isDemo || !demoDraftValue) return;
@@ -409,6 +445,8 @@ export function NewRunPage({
       return {
         ...previous,
         driver: value,
+        writePid: "",
+        yes: false,
         simPvRangeHigh:
           previous.simPvRangeHigh === "" ? 100 : previous.simPvRangeHigh,
         simPvRangeLow:
@@ -480,6 +518,8 @@ export function NewRunPage({
         : buildRequest(form);
     if (typeof request === "string") {
       setValidationError(request);
+      revealValidationSection(request);
+      revealFirstAlert();
       return;
     }
     startRun.mutate(request, {
@@ -493,11 +533,50 @@ export function NewRunPage({
     const request = buildRequest(form);
     if (typeof request === "string") {
       setValidationError(request);
+      revealValidationSection(request);
+      revealFirstAlert();
       return;
     }
     setPreflightOpen(true);
     preflight.mutate(request);
   }
+
+  const revealFirstAlert = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>('[role="alert"]')
+        ?.scrollIntoView({ block: "center" });
+    });
+  }, []);
+
+  function revealValidationSection(message: string) {
+    const field = validationFieldForError(form, message);
+    if (
+      field === undefined ||
+      !(
+        field === "opcDirection" ||
+        field === "opcPvRangeHigh" ||
+        field === "opcPvRangeLow" ||
+        field === "opcMvRangeHigh" ||
+        field === "opcMvRangeLow" ||
+        field.startsWith("tagOverrides.") ||
+        field.startsWith("valueTagOverrides.")
+      )
+    ) {
+      return;
+    }
+    setMappingValidationAttempt((attempt) => attempt + 1);
+    window.requestAnimationFrame(() => {
+      const mapping = document.querySelector<HTMLDetailsElement>(
+        '[data-doc-section="new-tune.loop-mapping"]',
+      );
+      if (mapping) mapping.open = true;
+    });
+  }
+
+  useEffect(() => {
+    if (startRun.isError || preflight.isError) revealFirstAlert();
+  }, [preflight.isError, revealFirstAlert, startRun.isError]);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -507,6 +586,7 @@ export function NewRunPage({
   return (
     <div>
       <PageHeading
+        sticky
         title={isDemo ? "BHTune Simulator Demo" : "New tune"}
         documentationId="new-tune.page"
         description={
@@ -582,67 +662,70 @@ export function NewRunPage({
         </div>
       )}
 
-      <form noValidate onSubmit={handleSubmit}>
-        {isDemo ? (
-          <DemoRunFields
-            form={form}
-            onChange={set}
-            onProcessTypeChange={setProcessType}
-            simulatorCapabilities={capabilities.simulator ?? undefined}
-            fieldError={fieldError}
-          />
-        ) : (
-          <>
-            <ConnectionFields
-              form={form}
-              templates={templates.data}
-              templatesPending={templates.isPending}
-              onChange={set}
-              onTagNameChange={setTagName}
-              onDriverChange={setDriver}
-              onTemplateChange={setTemplate}
-              onOpenTagBrowser={() => setTagBrowserOpen(true)}
-              fieldError={fieldError}
-            />
-            <TestParameterFields
+      <PageWithOutline items={outlineItems}>
+        <form noValidate onSubmit={handleSubmit}>
+          {isDemo ? (
+            <DemoRunFields
               form={form}
               onChange={set}
               onProcessTypeChange={setProcessType}
-              onResetProcessDefaults={resetProcessDefaults}
+              simulatorCapabilities={capabilities.simulator ?? undefined}
               fieldError={fieldError}
             />
-            <LoopMappingSection
-              form={form}
-              template={activeTemplate}
-              onTagSourceChange={setTagSource}
-              onTagChange={setTagValue}
-              onValueSourceChange={setValueSource}
-              onValueTagChange={setValueTag}
-              onValueChange={setMappingValue}
-              onResetTag={resetTag}
-              onResetValue={resetValue}
-              onResetAll={resetMapping}
-              fieldError={fieldError}
-            />
-            <SimulatorParameterSection
-              form={form}
-              onChange={set}
-              simulatorCapabilities={undefined}
-              fieldError={fieldError}
-            />
-            <WriteBackFields
-              form={form}
-              onChange={set}
-              fieldError={fieldError}
-            />
-            <SimulatorModelSection
-              form={form}
-              onChange={set}
-              simulatorCapabilities={undefined}
-            />
-          </>
-        )}
-      </form>
+          ) : (
+            <>
+              <ConnectionFields
+                form={form}
+                templates={templates.data}
+                templatesPending={templates.isPending}
+                onChange={set}
+                onTagNameChange={setTagName}
+                onDriverChange={setDriver}
+                onTemplateChange={setTemplate}
+                onOpenTagBrowser={() => setTagBrowserOpen(true)}
+                fieldError={fieldError}
+              />
+              <TestParameterFields
+                form={form}
+                onChange={set}
+                onProcessTypeChange={setProcessType}
+                onResetProcessDefaults={resetProcessDefaults}
+                fieldError={fieldError}
+              />
+              <LoopMappingSection
+                form={form}
+                template={activeTemplate}
+                onTagSourceChange={setTagSource}
+                onTagChange={setTagValue}
+                onValueSourceChange={setValueSource}
+                onValueTagChange={setValueTag}
+                onValueChange={setMappingValue}
+                onResetTag={resetTag}
+                onResetValue={resetValue}
+                onResetAll={resetMapping}
+                fieldError={fieldError}
+                validationAttempt={mappingValidationAttempt}
+              />
+              <SimulatorParameterSection
+                form={form}
+                onChange={set}
+                simulatorCapabilities={undefined}
+                fieldError={fieldError}
+              />
+              <WriteBackFields
+                form={form}
+                onChange={set}
+                fieldError={fieldError}
+              />
+              <SimulatorModelSection
+                form={form}
+                onChange={set}
+                simulatorCapabilities={undefined}
+              />
+            </>
+          )}
+        </form>
+      </PageWithOutline>
 
       {tagBrowserOpen && (
         <OpcTagBrowserModal

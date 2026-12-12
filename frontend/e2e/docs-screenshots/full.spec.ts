@@ -14,7 +14,9 @@ async function openOpcTune(page: Page) {
   await page.getByLabel("Driver").selectOption("opcda");
   await page.getByLabel("OPC DA server ProgID").fill("Yokogawa.Example");
   await page.getByLabel("Tag name").fill("Area01.FIC101.PV");
-  await page.getByText("Loop mapping", { exact: true }).click();
+  await page
+    .locator('[data-doc-section="new-tune.loop-mapping"] > summary')
+    .click();
   await settle(page);
 }
 
@@ -236,7 +238,6 @@ test("full-opc-tag-applied", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Select tag" }).click();
   await expect(page.getByLabel("Tag name")).toHaveValue("Area01.FIC101.PV");
-  await page.getByText("Loop mapping", { exact: true }).click();
   await settle(page);
   await captureScenario(page, "full-opc-tag-applied");
 });

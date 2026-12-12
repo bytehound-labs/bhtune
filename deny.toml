@@ -1,5 +1,11 @@
 [advisories]
 version = 2
+# `chrono` is deeply integrated with persisted timestamps and the MRFT API.
+# This archival advisory has no patched release or safe drop-in replacement;
+# a future migration must be designed and reviewed independently.
+ignore = [
+  { id = "RUSTSEC-2026-0543", reason = "no patched chrono release exists; retain until a reviewed timestamp migration is implemented" },
+]
 
 [licenses]
 version = 2

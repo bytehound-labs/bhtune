@@ -244,8 +244,8 @@ export function formFromRequest(request: StartRunRequest): FormState {
     simInitialPv: request.sim_initial_pv ?? initialForm.simInitialPv,
     simInitialMv: request.sim_initial_mv ?? initialForm.simInitialMv,
     tagOverrides: formTagOverrides(request.tag_overrides),
-    writePid: request.write_pid ?? "",
-    yes: request.yes ?? false,
+    writePid: request.driver === "opcda" ? (request.write_pid ?? "") : "",
+    yes: request.driver === "opcda" ? (request.yes ?? false) : false,
   };
 }
 
@@ -477,8 +477,8 @@ export function buildRequest(form: FormState): StartRunRequest | string {
     ),
     tag_overrides: requestTagOverrides(form),
     notes: form.notes.trim() || undefined,
-    yes: form.yes,
-    write_pid: form.writePid || undefined,
+    yes: form.driver === "opcda" ? form.yes : false,
+    write_pid: form.driver === "opcda" ? form.writePid || undefined : undefined,
   };
 }
 

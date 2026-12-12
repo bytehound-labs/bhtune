@@ -94,6 +94,44 @@ describe("New Run form conversions", () => {
     });
   });
 
+  it("omits and clears hidden simulator PID write consent", () => {
+    const simulatorForm = {
+      ...initialForm,
+      template: "Yokogawa CentumVP",
+      writePid: "moderate" as const,
+      yes: true,
+    };
+    const request = requestFromForm(simulatorForm);
+    expect(request.write_pid).toBeUndefined();
+    expect(request.yes).toBe(false);
+    const restored = formFromRequest({
+      ...request,
+      write_pid: "moderate",
+      yes: true,
+    });
+
+    expect(restored.writePid).toBe("");
+    expect(restored.yes).toBe(false);
+  });
+
+  it("clears Simulator PID consent from saved drafts", () => {
+    const draft = draftFromForm({
+      ...initialForm,
+      template: "Yokogawa CentumVP",
+      writePid: "moderate",
+      yes: true,
+    });
+    expect(draft.write_pid).toBeNull();
+    expect(draft.yes).toBe(false);
+    const restoredDraft = formFromDraft({
+      ...draft,
+      write_pid: "moderate",
+      yes: true,
+    });
+    expect(restoredDraft.writePid).toBe("");
+    expect(restoredDraft.yes).toBe(false);
+  });
+
   it("round-trips OPC custom tags and fixed values through request state", () => {
     const form = {
       ...createOpcForm(),

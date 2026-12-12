@@ -1,5 +1,11 @@
 import type { SimulatorCapabilities } from "../../api/capabilities";
-import { FormSection, NumberField } from "../../components/ui";
+import {
+  CollapsibleSection,
+  FormSection,
+  NumberField,
+  SelectField,
+} from "../../components/ui";
+import { DIRECTION_LABELS } from "../../lib/enumLabels";
 import type { NumOrBlank } from "./mappingState";
 import type { FormState } from "./newRunFormState";
 import type { NewRunSectionProps } from "./newRunSectionShared";
@@ -269,7 +275,6 @@ function SimulatorInitialFields({
     : { min: undefined, max: undefined };
   return (
     <>
-      <div />
       <NumberField
         label="Initial PV"
         value={form.simInitialPv}
@@ -298,17 +303,16 @@ function SimulatorRangeFields({
   simulatorCapabilities,
   fieldError,
 }: SimulatorParameterProps) {
-  if (!simulatorCapabilities) return null;
-  const { range_endpoint: endpoint, range_span: span } =
-    simulatorCapabilities.limits;
+  const endpoint = simulatorCapabilities?.limits.range_endpoint;
+  const span = simulatorCapabilities?.limits.range_span;
   return (
     <>
       <NumberField
         label="PV range low"
         value={form.simPvRangeLow}
         onChange={(value) => onChange("simPvRangeLow", value)}
-        min={endpoint.min}
-        max={endpoint.max}
+        min={endpoint?.min}
+        max={endpoint?.max}
         step="any"
         error={fieldError?.("simPvRangeLow")}
       />
@@ -316,18 +320,18 @@ function SimulatorRangeFields({
         label="PV range high"
         value={form.simPvRangeHigh}
         onChange={(value) => onChange("simPvRangeHigh", value)}
-        min={endpoint.min}
-        max={endpoint.max}
+        min={endpoint?.min}
+        max={endpoint?.max}
         step="any"
-        hint={`PV span must be ${span.min}–${span.max}.`}
+        hint={span ? `PV span must be ${span.min}–${span.max}.` : undefined}
         error={fieldError?.("simPvRangeHigh")}
       />
       <NumberField
         label="MV range low"
         value={form.simMvRangeLow}
         onChange={(value) => onChange("simMvRangeLow", value)}
-        min={endpoint.min}
-        max={endpoint.max}
+        min={endpoint?.min}
+        max={endpoint?.max}
         step="any"
         error={fieldError?.("simMvRangeLow")}
       />
@@ -335,10 +339,10 @@ function SimulatorRangeFields({
         label="MV range high"
         value={form.simMvRangeHigh}
         onChange={(value) => onChange("simMvRangeHigh", value)}
-        min={endpoint.min}
-        max={endpoint.max}
+        min={endpoint?.min}
+        max={endpoint?.max}
         step="any"
-        hint={`MV span must be ${span.min}–${span.max}.`}
+        hint={span ? `MV span must be ${span.min}–${span.max}.` : undefined}
         error={fieldError?.("simMvRangeHigh")}
       />
     </>
@@ -347,7 +351,15 @@ function SimulatorRangeFields({
 
 export function SimulatorModelSection(props: SimulatorParameterProps) {
   if (props.form.driver !== "simulator") return null;
-  return <SimulatorModelInfo {...props} />;
+  return (
+    <CollapsibleSection
+      title="Model used"
+      defaultOpen
+      documentationId="new-tune.simulator-model"
+    >
+      <SimulatorModelInfo {...props} />
+    </CollapsibleSection>
+  );
 }
 
 export function SimulatorParameterSection(props: SimulatorParameterProps) {
@@ -359,9 +371,20 @@ export function SimulatorParameterSection(props: SimulatorParameterProps) {
       defaultOpen
       documentationId="new-tune.simulator-parameters"
     >
+      {!props.simulatorCapabilities && (
+        <SelectField
+          label="Controller direction"
+          value={props.form.simDirection}
+          onChange={(value) => props.onChange("simDirection", value)}
+          options={["direct", "reverse"]}
+          displayLabel={(value) => DIRECTION_LABELS[value]}
+          required
+          error={props.fieldError?.("simDirection")}
+        />
+      )}
       <SimulatorProcessFields {...props} />
-      <SimulatorInitialFields {...props} />
       <SimulatorRangeFields {...props} />
+      <SimulatorInitialFields {...props} />
     </FormSection>
   );
 }

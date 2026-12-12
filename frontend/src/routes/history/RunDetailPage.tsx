@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { userFacingErrorMessage } from "../../api/errors";
 import {
@@ -31,6 +31,10 @@ import {
 import { ConfirmModal, ErrorBanner, LoadingState } from "../../components/ui";
 import { OUTCOME_LABELS, RESPONSE_LEVEL_LABELS } from "../../lib/enumLabels";
 import type { AppCapabilities } from "../../api/capabilities";
+import {
+  PageWithOutline,
+  type SectionOutlineItem,
+} from "../../components/SectionOutline";
 
 const EMPTY_TREND_SAMPLES: readonly SampleResponse[] = [];
 
@@ -379,12 +383,62 @@ export function RunDetailPage({
       fallback: "Unable to clear notes.",
     },
   ];
+  const errorSignature = [
+    ...errors.map(({ error }) =>
+      error instanceof Error ? `${error.name}:${error.message}` : String(error),
+    ),
+    pidActionAlert ?? "",
+  ].join("|");
+  useEffect(() => {
+    if (errorSignature.replaceAll("|", "") === "") return;
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>('[role="alert"]')
+        ?.scrollIntoView({ block: "center" });
+    });
+  }, [errorSignature]);
   const showPidModal = shouldShowPidActionModal(
     run.data !== undefined,
     isDemo,
     capabilities.actions.write_pid,
     capabilities.actions.revert_pid,
   );
+  const runOutlineItems = useMemo<readonly SectionOutlineItem[]>(() => {
+    const items: SectionOutlineItem[] = [];
+    if (run.data?.results.length) {
+      items.push({
+        id: "run-detail.calculated-results",
+        label: "Calculated results",
+      });
+    }
+    items.push(
+      { id: "run-detail.trend", label: "Trend" },
+      { id: "run-detail.summary", label: "Summary" },
+    );
+    if (!isDemo) {
+      items.push({ id: "run-detail.notes", label: "Notes" });
+    }
+    items.push({
+      id: "run-detail.test-configuration",
+      label: "Test configuration",
+    });
+    if (initialReadings) {
+      items.push({
+        id: "run-detail.initial-readings",
+        label: "Initial readings",
+      });
+    }
+    if (run.data?.results.length === 0) {
+      items.push({
+        id: "run-detail.calculated-results",
+        label: "Calculated results",
+      });
+    }
+    if (!isDemo) {
+      items.push({ id: "run-detail.pid-history", label: "PID change history" });
+    }
+    return items;
+  }, [initialReadings, isDemo, run.data?.results.length]);
 
   return (
     <div>
@@ -416,29 +470,31 @@ export function RunDetailPage({
       {pidActionAlert && <ErrorBanner message={pidActionAlert} />}
 
       {run.isSuccess && (
-        <RunDetailContent
-          run={run.data}
-          demo={isDemo}
-          isRunning={isRunning}
-          stream={stream}
-          initialReadings={initialReadings}
-          trendPoints={trendPoints}
-          trendPollIntervalMs={trendPollIntervalMs}
-          eligibility={eligibility}
-          canRevertLastWrite={canRevert}
-          notes={notes}
-          notesDirty={notesDirty}
-          savePending={updateNotes.isPending}
-          clearPending={deleteNotes.isPending}
-          writePending={writeRun.isPending}
-          writingResponseLevel={writeRun.variables?.responseLevel}
-          revertPending={revertRun.isPending}
-          onNotesChange={handleNotesChange}
-          onSaveNotes={saveNotes}
-          onClearNotes={clearNotes}
-          onWrite={requestWrite}
-          onRevert={requestRevert}
-        />
+        <PageWithOutline items={runOutlineItems}>
+          <RunDetailContent
+            run={run.data}
+            demo={isDemo}
+            isRunning={isRunning}
+            stream={stream}
+            initialReadings={initialReadings}
+            trendPoints={trendPoints}
+            trendPollIntervalMs={trendPollIntervalMs}
+            eligibility={eligibility}
+            canRevertLastWrite={canRevert}
+            notes={notes}
+            notesDirty={notesDirty}
+            savePending={updateNotes.isPending}
+            clearPending={deleteNotes.isPending}
+            writePending={writeRun.isPending}
+            writingResponseLevel={writeRun.variables?.responseLevel}
+            revertPending={revertRun.isPending}
+            onNotesChange={handleNotesChange}
+            onSaveNotes={saveNotes}
+            onClearNotes={clearNotes}
+            onWrite={requestWrite}
+            onRevert={requestRevert}
+          />
+        </PageWithOutline>
       )}
       {showPidModal && run.data && (
         <PidActionModal

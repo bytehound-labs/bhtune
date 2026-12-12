@@ -15,6 +15,9 @@ and intentionally omits live-plant controls.
 The header provides the primary navigation, a Catppuccin light/dark theme toggle, and a
 health indicator. The health indicator confirms that the BHTune HTTP service responds; it
 does not test an OPC DA gateway or prove that a controller is reachable.
+Long New Tune and run-detail pages add a desktop **On this page** outline and keep their page
+actions sticky, so switching sections or starting/cancelling a run does not require scrolling
+back to the top.
 
 ## Keyboard and screen-reader support
 
@@ -33,10 +36,10 @@ accessible listbox.
 
 {/* web-ui-screenshot: full-tune-simulator */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=54d14bb225ca">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=54d14bb225ca" alt="BHTune Full mode New Tune page with the Simulator driver selected" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=58efe6c9cbbd">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=58efe6c9cbbd" alt="BHTune Full mode New Tune page with the Simulator driver selected" />
   </a>
-  <figcaption>The New Tune page is the default landing screen. Simulator-only runs keep the form layout stable and disable controls that require live OPC DA equipment.</figcaption>
+  <figcaption>The New Tune page is the default landing screen. Simulator-only runs omit live-plant controls and use a desktop section outline for faster navigation.</figcaption>
 </figure>
 
 The screenshots in this guide are generated from the production SPA with fixed, sanitized
@@ -62,8 +65,8 @@ action and `POST /api/runs/preflight` endpoint are not available in Demo mode.
 
 {/* web-ui-screenshot: demo-tune */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=dbd0fc7e50c2">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=dbd0fc7e50c2" alt="BHTune Demo mode simulator tune form with the persistent Demo policy notice" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=b29766bb2f92">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/demo-tune.png?v=b29766bb2f92" alt="BHTune Demo mode simulator tune form with the persistent Demo policy notice" />
   </a>
   <figcaption>Demo mode keeps simulator controls visible while omitting live-plant actions. The persistent notice states the boundary, history limit, and session lifetime.</figcaption>
 </figure>

@@ -462,10 +462,9 @@ test.describe("Demo mode contract", () => {
       "MRFT also works on higher-order, nonlinear, and real-world processes",
     );
     await expect(modelInfo).toContainText("G(s) = K");
-    await expect(page.locator("form > :last-child")).toHaveAttribute(
-      "data-testid",
-      "simulator-model-info",
-    );
+    await expect(
+      page.locator('[data-doc-section="new-tune.simulator-model"]'),
+    ).toContainText("Model used");
     await expect(
       page.getByRole("combobox", { name: "Controller type", exact: true }),
     ).toHaveValue("pi");

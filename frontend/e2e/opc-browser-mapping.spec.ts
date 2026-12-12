@@ -95,6 +95,31 @@ test.describe(OPC_BROWSER_SUITE, () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("reopens collapsed mapping for a repeated validation error", async ({
+    page,
+  }) => {
+    const mapping = loopMapping(page);
+    const direction = mappingRow(page, "Controller direction");
+    await direction
+      .getByRole("button", { name: "Fixed value", exact: true })
+      .click();
+    await direction
+      .getByLabel("Controller direction fixed value")
+      .selectOption("direct");
+    await mapping.locator("summary").click();
+    await expect(mapping).not.toHaveAttribute("open", "");
+    await mapping.locator("summary").click();
+    await direction
+      .getByLabel("Controller direction fixed value")
+      .selectOption("");
+    await mapping.locator("summary").click();
+    await page.getByLabel("OPC DA server ProgID").fill("Yokogawa.CSHIS_OPC.1");
+    await page.getByRole("button", { name: "Start tune" }).click();
+    await expect(page.getByRole("alert")).toContainText("Controller direction");
+    await expect(mapping).toHaveAttribute("open", "");
+    await expect(page.getByRole("alert")).toBeInViewport();
+  });
+
   test("resets custom mappings when the base tag changes but keeps fixed values", async ({
     page,
   }) => {
@@ -225,22 +250,18 @@ test.describe(OPC_BROWSER_SUITE, () => {
     await page
       .getByRole("combobox", { name: "Driver", exact: true })
       .selectOption("simulator");
-    await expect(
-      directionRow.getByRole("button", { name: "Template tag", exact: true }),
-    ).toBeDisabled();
-    await expect(
-      directionRow.getByRole("button", { name: "Fixed value", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      page.getByLabel("Controller direction fixed value"),
-    ).toHaveValue("reverse");
-    await expect(page.getByLabel("PV range high fixed value")).toHaveValue(
-      "100",
+    await expect(page.getByText("Loop mapping", { exact: true })).toHaveCount(
+      0,
     );
+    await expect(page.getByLabel("Controller direction")).toHaveValue(
+      "reverse",
+    );
+    await expect(page.getByLabel("PV range high")).toHaveValue("100");
 
     await page
       .getByRole("combobox", { name: "Driver", exact: true })
       .selectOption("opcda");
+    await expect(loopMapping(page)).toHaveAttribute("open", "");
     await expect(
       directionRow.getByRole("button", { name: "Fixed value", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
