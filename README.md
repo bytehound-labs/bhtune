@@ -39,7 +39,7 @@ The [Web UI visual reference](docs/guides/web-ui/overview.md) includes dynamical
 screenshots of the Full and Demo workflows. This completed Full-mode run shows calculated PID
 results and the PV/commanded-MV trend.
 
-[![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=6656ae6edf96)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=6656ae6edf96)
+[![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)
 
 ## Installation
 
