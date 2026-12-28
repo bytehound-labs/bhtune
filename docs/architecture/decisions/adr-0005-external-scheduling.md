@@ -10,8 +10,8 @@ sidebar_position: 6
 
 Scheduled or scripted tuning is available through the headless CLI. Operating systems already
 provide job schedulers, and unattended execution does not require the web server. The
-[CLI quickstart](../../getting-started/cli-quickstart.md) and the
-[README automation section](https://github.com/bytehound-labs/bhtune/blob/main/README.md#automation)
+[CLI quickstart](../../getting-started/cli-quickstart.md) and
+[scripting and exit codes](../../guides/safety.md#scripting-and-exit-codes)
 describe this invocation model.
 
 ## Decision

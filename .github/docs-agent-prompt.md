@@ -28,6 +28,9 @@ Write documentation as state-of-the-world facts, not a changelog. "The CLI rejec
 `--cycles-count 0`" is documentation; "Added validation for `--cycles-count`" is commit-message
 language and does not belong in a file a reader opens to learn how the software behaves today.
 
+Keep prose concise, scannable, and single-source-of-truth: prefer compact tables, bullet lists,
+and links to the canonical page over repeating multi-paragraph explanations across guides.
+
 Hard rules:
 
 - Only edit files under `docs/` (excluding `docs/reference/**`) and `README.md`. Do not touch

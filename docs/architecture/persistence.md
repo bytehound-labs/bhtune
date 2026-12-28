@@ -4,90 +4,45 @@ sidebar_position: 5
 
 # Persistence and migration policy
 
-BHTune stores templates, tune requests, samples, results, and write or actuation audit records
-in a plain SQLite database. The file is inspectable with ordinary SQLite tools and is not
-encrypted; protect it with host filesystem permissions. Demo's visitor isolation is enforced
-by the application and owner-scoped queries, not by separate SQLite user accounts.
-The CLI and server use `bhtune-db` for the same schema and repository operations.
+CLI and server share one plain, unencrypted SQLite database via `bhtune-db` (protect it with
+host filesystem permissions; Demo isolates visitors in application queries).
 
 ## Record layout
 
-Stable fields used for filtering are ordinary columns. Nested or evolving values use JSON
-with `json_valid` constraints and typed Rust decoding; syntactically valid JSON can still
-have an invalid shape and must not be treated as usable data. Enum columns and their `CHECK`
-constraints use the same snake_case literals as serde.
+Stable filterable fields are flat columns; nested evolving payloads use `json_valid` JSON with
+typed Rust decoding. Enum columns and `CHECK` constraints match serde `snake_case`. Results and
+writes stay separate; partial writes keep absent values `NULL`.
 
-| Records                                                                                           | Responsibility                                                                                                                         |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `dcs_templates`, `loops`, `settings`                                                              | Template definitions/origins, saved loop data, and application settings such as the Full-mode New Tune draft.                          |
-| `tune_runs`                                                                                       | Run identity, lifecycle, request/effective configuration, template/tag/connection snapshots, restore status, and recovery eligibility. |
-| `tune_samples`                                                                                    | Ordered UTC/PV/quality/commanded-MV samples used by history, streaming, and exports.                                                   |
-| `tune_results`                                                                                    | Per-response-level calculations, validity, and invalid-result reasons.                                                                 |
-| `tune_writes`                                                                                     | PID write/revert targets, previous values, written/readback values, and rollback outcomes.                                             |
-| `tune_mv_actuations`                                                                              | Accepted relay/restore commands, confirmation deadlines, observations, and final actuation status.                                     |
-| `live_operation_owners`, `live_operation_claims`, `live_mutation_steps`, `tune_recovery_attempts` | Cross-process ownership, mutation intent/evidence, and explicit recovery audits.                                                       |
-| `demo_sessions` and run ownership                                                                 | Hashed anonymous session state and visitor-owned simulator history.                                                                    |
+| Tables                                                                            | Responsibility                                                                                  |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `dcs_templates`, `loops`, `settings`                                              | Template catalog/origins, saved loops, and Full-mode settings/draft.                            |
+| `tune_runs`                                                                       | Lifecycle, effective config, template/tag/connection snapshots, restore status, recovery state. |
+| `tune_samples`                                                                    | Ordered UTC / PV / quality / commanded-MV samples for trends and exports.                       |
+| `tune_results`                                                                    | Per-level calculations, validity, and invalid reasons.                                          |
+| `tune_writes`                                                                     | PID write/revert targets, originals, readbacks, and rollback outcomes.                          |
+| `tune_mv_actuations`                                                              | Accepted relay/restore MV commands, deadlines, readbacks, and statuses.                         |
+| `live_operation_{owners,claims}`, `live_mutation_steps`, `tune_recovery_attempts` | Cross-process ownership, mutation audit, and explicit recovery records.                         |
+| `demo_sessions`                                                                   | SHA-256 session tokens and visitor-owned simulator history.                                     |
 
-Calculated results and controller writes are separate records: a completed calculation does
-not imply that a PID write occurred or succeeded. Partial writes retain absent values as null,
-not invented zeros. Measured MV evidence likewise does not replace the commanded-MV sample
-series.
+## Snapshots, startup, and migrations
 
-## Run snapshots and startup
+- **Pre-mutation snapshots:** Runs capture template, `pid_rounding`, tags, request, and OPC
+  connection before mutating so write/revert/recovery cannot drift with later edits.
+- **Template seeding:** Startup re-applies `builtin`/`catalog` templates only to rows with the
+  same origin; never auto-edits `user` rows ([Template origins](../dcs-templates.md#where-templates-come-from)).
+- **Migrations:** Pre-v0.1 uses one embedded baseline (`crates/bhtune-db/migrations/0001_initial.sql`).
+  Writable and read-only opens reject unrecognized version/checksum histories before use —
+  preserve a verified backup and configure a new DB file rather than editing `_sqlx_migrations`.
+  Forward migrations apply after v0.1.
 
-A run snapshots its template, explicit PID precision, derived tags, submitted request, and OPC
-connection before mutation. It does not depend on the catalog row surviving unchanged.
-Historical units and controller targets come from that snapshot; write/revert/recovery cannot
-silently redirect to a gateway resolved from today's configuration.
+## Retention, backup, and restore
 
-Startup re-applies `builtin` and `catalog` definitions only to rows with the matching origin;
-it never overwrites a differently owned template or auto-edits a `user` row. See
-[template ownership](../dcs-templates.md#where-templates-come-from).
-
-Full-mode orphan handling exports evidence before ownership transitions and makes no controller
-connection. Database rows, OS ownership, and mutation evidence work together; neither an
-in-memory active-task registry nor a stale heartbeat is recovery authority. See the
-[safety model](safety-model.md#durable-ownership-and-recovery).
-
-## Migration policy
-
-The schema is embedded and applied through SQLx migrations when the database is opened. The
-pre-v0.1 schema is represented by one baseline migration,
-`crates/bhtune-db/migrations/0001_initial.sql`. Writable and read-only opens compare every
-SQLx migration-history version/checksum pair with the embedded set before migration or use.
-A database from the earlier
-pre-release migration chain is rejected with its path and backup-and-recreate guidance; BHTune
-does not rewrite migration history, delete the database, or attempt a partial migration.
-Preserve a verified backup and use a new database file.
-
-While no supported database format exists, the pre-v0.1 baseline may be consolidated and
-earlier pre-release databases remain unsupported. Once v0.1 establishes a supported database
-format, applied migration history is a compatibility contract: schema changes use new forward
-migrations rather than editing an already-applied migration.
-
-## Retention and deletion
-
-Retention is off by default. A positive day count uses one shared cutoff for CLI startup,
-server startup/periodic sweeps, and `history prune`; the dry-run count uses the same deletion
-filter. Startup sweep failure stops startup, whereas a periodic server failure is logged
-without stopping the service.
-
-Deleting a run cascades its samples, results, and write audits. The database outcome, not
-absence from the HTTP registry, determines whether it is terminal. Runs with `eligible`,
-`running`, or `incomplete` recovery state remain protected until recovery is confirmed.
-Changing retention in the browser changes future sweeps, not an immediate deletion.
-
-## Database backup and restore
-
-`bhtune-db` exposes `backup_to` and `restore_from` as library APIs, not CLI commands.
-`VACUUM INTO` creates a consistent snapshot including committed WAL content.
-Restore consumes/closes the supplied pool, checks backup integrity and database exclusivity,
-takes a pre-restore snapshot, and replaces the file through a same-directory temporary and
-rename. A busy database returns `DatabaseInUse`.
-
-The exclusivity probe is point-in-time, not a held lock preventing another process from opening
-the file afterward. Stop every database user before replacement; never restore over another
-process's open database. For operational copies, sidecars, and package-specific rollback
-boundaries, follow the
-[operator runbook](../guides/operator-runbook.md#10-backup-restore-retention-and-export) and
-[safety guide](../guides/safety.md#packaging-and-database-recovery-boundaries).
+- **Retention:** Opt-in via positive `retention_days` (shared cutoff across CLI/server startup,
+  periodic sweeps, and `history prune`). Startup sweep errors are fatal; periodic errors log
+  and continue. Deleting cascades samples/results/writes; runs with unresolved recovery remain
+  protected.
+- **Library APIs (`backup_to` / `restore_from`):** Not CLI commands. `VACUUM INTO` captures
+  consistent WAL-inclusive snapshots. `restore_from` consumes the pool, probes exclusivity
+  (point-in-time, not a held lock), checks integrity, snapshots before replacing via same-dir
+  temp + rename, and returns `DatabaseInUse` if busy. Stop all DB users before replacing
+  ([Backup procedure](../guides/operator-runbook.md#10-backup-restore-retention-and-export)).

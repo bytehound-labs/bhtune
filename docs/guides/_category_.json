@@ -3,6 +3,6 @@
   "position": 3,
   "link": {
     "type": "generated-index",
-    "description": "How BHTune's tuning engine works, and the safety guarantees around running it unattended against live plant equipment."
+    "description": "MRFT tuning concepts, live-plant safety guardrails, Web UI workflows, operations, and troubleshooting."
   }
 }

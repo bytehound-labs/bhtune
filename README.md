@@ -1,80 +1,67 @@
 # BHTune
 
-BHTune is an open-source PID auto-tuner for one DCS/PLC loop at a time. Its built-in OPC DA
-templates cover Yokogawa CentumVP, Honeywell Experion, Schneider Modicon, and Allen-Bradley
-PlantPAx; a template maps a selected process-variable (PV) tag to the loop's related tags.
-BHTune runs a Modified Relay Feedback Test (MRFT) to calculate PID settings for operator
-review. PID write-back is optional and requires explicit confirmation and controller readback
-verification.
+Open-source PID auto-tuner for industrial DCS/PLC loops — one loop at a time, via CLI or browser UI.
 
-**Quick links:** [Documentation](https://bytehound-labs.github.io/bhtune/) | [Public Simulator Demo](https://bhtunedemo.bytehound.ca/) | [CLI Quickstart](docs/getting-started/cli-quickstart.md) | [Web GUI Quickstart](docs/getting-started/web-gui-quickstart.md) | [Safety Guide](docs/guides/safety.md)
+BHTune runs a Modified Relay Feedback Test (MRFT) and computes Aggressive, Moderate, and Sluggish
+PID settings in your controller's native units. PID write-back is optional and requires explicit
+confirmation plus controller readback verification.
 
-## Try it in 5 minutes
-
-The public Demo is the fastest option and needs no local installation. Local paths assume BHTune
-has been built or installed:
-
-- **Public Demo:** [Open the simulator](https://bhtunedemo.bytehound.ca/). It runs without a
-  gateway or plant connection and cannot reach plant equipment.
-- **CLI simulator:** Run `bhtune simulate`; see the [CLI quickstart](docs/getting-started/cli-quickstart.md).
-- **Browser simulator:** Start `bhtune-server` and choose **Simulator** on **New Tune**; see the
-  [Web GUI quickstart](docs/getting-started/web-gui-quickstart.md).
-
-## Features
-
-- **Template-based mapping:** Templates derive related loop tags from one PV tag. Site-specific
-  catalogs are supported; see [DCS/PLC templates](docs/dcs-templates.md).
-- **Plant-free simulator:** Try the MRFT workflow without an OPC gateway or real equipment.
-- **Open-source and cross-platform:** The CLI and web server run on Linux, macOS, or Windows;
-  project dependencies are open-source. Live OPC DA access uses the separate Windows-side
-  [opcda-bridge](https://github.com/bytehound-labs/opcda-bridge) gateway.
-- **Read-only preflight:** `bhtune check` and Full-mode **Check readiness** inspect inputs and
-  configured tags without starting a tune or writing controller values. See the
-  [safety guide](docs/guides/safety.md).
-- **Inspectable history:** Run history and templates are stored in plain SQLite.
-
-## Screenshots
-
-The [Web UI visual reference](docs/guides/web-ui/overview.md) includes dynamically generated
-screenshots of the Full and Demo workflows. This completed Full-mode run shows calculated PID
-results and the PV/commanded-MV trend.
+**[Docs](https://bytehound-labs.github.io/bhtune/)** · **[Public Simulator Demo](https://bhtunedemo.bytehound.ca/)** · **[CLI Quickstart](docs/getting-started/cli-quickstart.md)** · **[Web GUI](docs/getting-started/web-gui-quickstart.md)** · **[Safety Guide](docs/guides/safety.md)**
 
 [![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)
 
-## Installation
+## Try it in 60 seconds
 
-See the [installation guide](docs/getting-started/installation.md) for supported build and
-deployment paths, release availability, and database recovery guidance. Prerelease and
-validation artifacts are not supported installations. Development prerequisites and checks are
-in the [contributor guide](CONTRIBUTING.md).
+- **Public Demo (zero install):** Open [bhtunedemo.bytehound.ca](https://bhtunedemo.bytehound.ca/) — isolated simulator, no gateway or plant access.
+- **CLI simulator:** Run `bhtune simulate` ([CLI quickstart](docs/getting-started/cli-quickstart.md)).
+- **Browser simulator:** Start `bhtune-server` and pick **Simulator** on **New Tune** ([Web GUI quickstart](docs/getting-started/web-gui-quickstart.md)).
 
-## Web UI accessibility
+## Highlights
 
-Forms provide associated labels and validation messages, dialogs manage keyboard focus, and
-the OPC tag tree supports keyboard navigation. See the
-[Web UI overview](docs/guides/web-ui/overview.md).
+- **Template-driven mapping:** Built-in templates for Yokogawa CentumVP, Honeywell Experion, Schneider Modicon, and Allen-Bradley PlantPAx derive a loop's tags, mode values, PID units, and rounding from one PV tag. Extend via plain TOML ([DCS/PLC templates](docs/dcs-templates.md)).
+- **Plant-free simulator:** Exact FOPDT, SOPDT, and integrating process models to test workflows safely without a gateway.
+- **Cross-platform & COM-free:** Runs on Linux, macOS, and Windows with 100% open-source dependencies. Live OPC DA talks over gRPC to the Windows-side [`opcda-bridge`](https://github.com/bytehound-labs/opcda-bridge) gateway.
+- **Read-only preflight:** `bhtune check` and Web UI **Check readiness** validate inputs, gateway compatibility, and live tag quality before mutating a loop.
+- **Plain SQLite history:** Templates, samples, results, and write/actuation audits live in one unencrypted SQLite file.
+- **Accessible Web UI:** Keyboard-navigable OPC tag tree, focus-managed dialogs, and Catppuccin light/dark themes ([Web UI visual reference](docs/guides/web-ui/overview.md)).
+
+## Architecture
+
+`bhtune` (CLI) and `bhtune-server` (HTTP/SSE API + embedded React SPA) are peer adapters over `bhtune-runtime`, sharing one MRFT engine and SQLite database.
+
+```mermaid
+flowchart LR
+  Browser[Browser SPA] -->|HTTP / SSE| Server[bhtune-server]
+  CLI[bhtune CLI] --> Runtime[bhtune-runtime]
+  Server --> Runtime
+  Runtime --> DB[(SQLite)]
+  Runtime --> Sim[In-process Simulator]
+  Runtime -->|gRPC| GW[opcda-bridge-gateway<br/>Windows]
+  GW -->|COM / OPC DA| DCS[DCS / PLC]
+```
+
+See [Runtime topology](docs/architecture/topology.md) and the [Crate graph](docs/architecture/crate-graph.md).
 
 ## Safety
 
-Live MRFT runs can switch a loop to Manual and command MV relay steps; omitting PID write-back
-does not make a live run read-only. Use `bhtune check` for a read-only preflight, but it does not
-prove that controller writes will succeed or replace site safety procedures.
+- **Live MRFT mutates the loop:** Switching to Manual and stepping MV happens even without `--write-pid`. Use `bhtune check` for read-only preflight (readability does not prove write permission).
+- **Verified write-back:** CLI requires `--write-pid <level> --yes`; Web UI requires an explicit review dialog. Every P/I/D write is read back and verified, with rollback on partial failure.
+- **Best-effort restore & fail-closed recovery:** Every exit path attempts restoration and reports incomplete restores (exit `6`). Interrupted live tunes require complete provenance before `bhtune restore-loop <id> --yes`.
 
-PID write-back is optional. The CLI requires explicit `--yes` confirmation with
-`--write-pid`; the Web UI requires review and confirmation. Each PID value is read back and
-verified. BHTune attempts applicable restoration on every live-run exit and reports incomplete
-restores. Only evidence-complete runs are eligible for recovery; legacy or incomplete records
-fail closed and require manual operator handling. Read the
-[safety guide](docs/guides/safety.md) before a live run.
+Read the [Safety Guide](docs/guides/safety.md) before tuning live equipment.
 
 ## Documentation
 
-Browse the [full documentation site](https://bytehound-labs.github.io/bhtune/) or jump to
-[DCS/PLC templates](docs/dcs-templates.md), the [CLI reference](docs/reference/cli.md),
-[configuration](docs/reference/config.md), the [Web UI guide](docs/guides/web-ui/overview.md),
-and [troubleshooting](docs/guides/troubleshooting.md). See
-[CONTRIBUTING.md](CONTRIBUTING.md) for development and plant-free Windows OPC DA validation.
+| Topic                   | Link                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| Full documentation site | [bytehound-labs.github.io/bhtune](https://bytehound-labs.github.io/bhtune/)                             |
+| Installation & services | [Installation guide](docs/getting-started/installation.md)                                              |
+| DCS/PLC templates       | [Templates & TOML format](docs/dcs-templates.md)                                                        |
+| CLI & config schemas    | [CLI reference](docs/reference/cli.md) · [Config reference](docs/reference/config.md)                   |
+| Web UI visual reference | [Web UI overview](docs/guides/web-ui/overview.md)                                                       |
+| Operations & fixes      | [Operator runbook](docs/guides/operator-runbook.md) · [Troubleshooting](docs/guides/troubleshooting.md) |
+| Contributing & tests    | [CONTRIBUTING.md](CONTRIBUTING.md)                                                                      |
 
 ## License
 
-BHTune is licensed under [AGPL-3.0-or-later](LICENSE). Contributors should read and sign the [Contributor License Agreement](CLA.md).
+Licensed under [AGPL-3.0-or-later](LICENSE). Contributors must sign the [CLA](CLA.md).

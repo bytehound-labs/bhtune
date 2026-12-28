@@ -4,67 +4,52 @@ sidebar_position: 2
 
 # Crate and workspace graph
 
-The Cargo workspace separates domain logic, tag I/O, persistence, and adapters. The frontend
-and documentation site are pnpm workspace members rather than Rust crates.
+Cargo separates pure domain logic, tag I/O, persistence, runtime services, and peer adapters;
+`frontend/` and `website/` are pnpm workspace packages.
 
-| Component             | Kind                                                 | Role and dependency boundary                                                                                                                                                                                                                                                                                                                                                         |
-| --------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bhtune-core`         | Rust library                                         | Domain model, MRFT state machine, and tuning calculations. It has no I/O, async runtime, or clock reads.                                                                                                                                                                                                                                                                             |
-| `bhtune-driver`       | Rust library                                         | Defines the `Driver` tag-I/O interface and provides OPC DA, simulator, and replay implementations. Its production interface is separate from the MRFT domain types.                                                                                                                                                                                                                  |
-| `bhtune-db`           | Rust library                                         | Provides the SQLite schema, migrations, and typed repository operations. It uses core model types and is the persistence boundary for the adapters.                                                                                                                                                                                                                                  |
-| `bhtune-runtime`      | Rust library                                         | Owns configuration resolution, database bootstrap, logging, retention, driver setup, shared tune orchestration and safety, history operations, OPC helpers, and sample export serialization. Its source and direct dependencies use the core, driver, and database libraries, not either adapter; transport crates pulled by the OPC DA gRPC client are not exposed through its API. |
-| `bhtune`              | Rust package (`bhtune_cli` library, `bhtune` binary) | Adapts command-line arguments and terminal interaction to the shared runtime for headless tuning, simulation, history, and OPC diagnostic commands.                                                                                                                                                                                                                                  |
-| `bhtune-server`       | Rust library and `bhtune-server` binary              | Provides the Axum HTTP API, OpenAPI document, SSE run stream, and browser-asset handler. It adapts HTTP requests and responses to the shared runtime; it does not depend on the CLI.                                                                                                                                                                                                 |
-| `bhtune-test-support` | Unpublished Rust test library                        | Shared mock gRPC bridge for driver, CLI, and server tests; never a product or release artifact.                                                                                                                                                                                                                                                                                      |
-| `frontend/`           | pnpm package                                         | React and TypeScript browser interface. It calls the server API through the generated OpenAPI client; it is not a Rust crate.                                                                                                                                                                                                                                                        |
-| `website/`            | pnpm package                                         | Docusaurus site built from the repository's `docs/` directory. It is separate from the runtime binaries.                                                                                                                                                                                                                                                                             |
+```mermaid
+flowchart TD
+  CLI[bhtune / bhtune_cli] --> RT[bhtune-runtime]
+  SRV[bhtune-server] --> RT
+  FE[frontend SPA] -. HTTP / OpenAPI .-> SRV
+  RT --> CORE[bhtune-core]
+  RT --> DRV[bhtune-driver]
+  RT --> DB[bhtune-db]
+  DB --> CORE
+  DRV --> BRIDGE[opcda-bridge<br/>crates.io]
+```
 
-The six product crates are distinct from test infrastructure. `fuzz/` and
-`tests/opcda-yokogawa-fixture/` are separate Cargo workspaces, not product members. The server
-is a product even though its package is not published to crates.io.
+## Workspace members
 
-The main runtime paths are:
+| Member                   | Kind                 | Responsibility                                                                                   |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------ |
+| `bhtune-core`            | Rust lib             | Pure MRFT state machine, PID math, embedded templates; no I/O, async, or clock reads.            |
+| `bhtune-driver`          | Rust lib             | `Driver` trait + OPC DA, simulator, and replay drivers; sole production `opcda-bridge` consumer. |
+| `bhtune-db`              | Rust lib             | SQLite schema, migrations, repositories, backup/restore, retention.                              |
+| `bhtune-runtime`         | Rust lib             | Shared config, bootstrap, logging, drivers, tune/safety/recovery, history, and exports.          |
+| `bhtune` (`bhtune_cli`)  | Rust bin + lib       | Terminal/Clap adapter and generated CLI/config reference examples.                               |
+| `bhtune-server`          | Rust bin + lib       | Axum HTTP/SSE/OpenAPI adapter and embedded SPA handler; peer of the CLI.                         |
+| `bhtune-test-support`    | Unpublished test lib | Shared mock gRPC bridge; never packaged or released.                                             |
+| `frontend/` / `website/` | pnpm packages        | React/TypeScript SPA (`openapi-fetch`) and Docusaurus site reading `docs/`.                      |
 
-| Entry point   | Runtime path                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| CLI           | `bhtune` binary -> `bhtune_cli` library (`bhtune` package) -> `bhtune-runtime` -> `bhtune-core` + `bhtune-driver` + `bhtune-db` |
-| Browser       | React SPA -> HTTP/SSE -> `bhtune-server` -> `bhtune-runtime` -> shared application services                                     |
-| Documentation | Docusaurus site -> repository `docs/`                                                                                           |
-
-An HTTP-started tune runs inside `bhtune-server` through the shared runtime; the server does
-not call the CLI library or launch a second `bhtune` process. The CLI can run independently of
-the server. The website has no runtime dependency on either adapter.
+`fuzz/` and `tests/opcda-yokogawa-fixture/` are separate test-only Cargo workspaces.
 
 ## Dependency boundaries
 
-The core is dependency-minimal, not dependency-free: parsing its embedded TOML catalog and
-deriving optional schemas do not perform runtime I/O. Network calls, clock reads, asynchronous
-orchestration, and persistence belong outside it. See the [engine and time model](engine-and-time.md).
-
-Runtime services expose application-owned inputs and outcomes. CLI argument types and prompts
-stay in `bhtune`; HTTP requests, framework types, and OpenAPI aggregation stay in the server.
-Transport crates can occur transitively through the OPC DA client without becoming runtime API
-types. Neither adapter is the other's application-service dependency.
-
-Only `bhtune-driver` has the production `opcda-bridge` dependency. Packaged builds use its
-published crates.io release, not a git dependency or local source override. Shared dependencies
-belong in the workspace manifest when a second crate needs them, not as unused reservations.
+- **Adapter isolation:** `clap`, Axum, and OpenAPI types stay in adapters; `bhtune-runtime`
+  never exposes transitive gRPC transport crates, and neither adapter depends on the other.
+- **Minimal core:** `bhtune-core` parses embedded TOML and derives optional `utoipa`/`schemars`
+  schemas without runtime I/O or clocks ([Engine and time](engine-and-time.md)).
+- **Published bridge:** Only `bhtune-driver` depends on `opcda-bridge` (crates.io release,
+  never git/path overrides in packaged builds).
 
 ## Driver seam
 
-`Driver` deals in tags and raw string values, not MRFT domain types. Connection, operation,
-and unsupported errors remain distinct. A controller-rejected write is a successful transport
-response containing `WriteOutcome`, not a fabricated transport failure; an accepted write is
-not proof of [physical MV actuation](../guides/safety.md#mv-actuation-verification).
+- `Driver` exchanges raw tag strings and returns controller-rejected writes as
+  `Ok(WriteOutcome)`, keeping connect/operation/unsupported errors distinct.
+- `OpcDaDriver` uses `tokio::sync::Mutex` across awaits; the simulator uses `std::sync::Mutex`
+  without awaits — intentionally not unified.
+- Gateway metadata and server discovery are pre-connection free functions; browse sessions and
+  ItemIDs stay gateway-owned ([Browse contract](../guides/opc-gateway-compatibility.md#browse-and-search-contract)).
 
-The OPC DA client uses `tokio::sync::Mutex` because its guard crosses asynchronous calls.
-The simulator uses `std::sync::Mutex` because its state changes do not suspend. These are
-different synchronization requirements, not interchangeable implementations to unify.
-
-Gateway metadata and registered-server discovery are pre-connection helpers: they need a
-gateway host but no selected OPC ProgID, so they are not methods on a connected driver.
-Browse sessions, hierarchy keys, continuation tokens, and exact ItemIDs remain gateway-owned;
-see [OPC browse and search](../guides/opc-gateway-compatibility.md#browse-and-search-contract).
-
-The [runtime topology](topology.md) shows where these components run. See the
-[Rust API reference](../reference/api.md) for crate-level source documentation.
+See [Runtime topology](topology.md) and [Rust API reference](../reference/api.md).

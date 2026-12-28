@@ -3,60 +3,63 @@ slug: /
 sidebar_position: 1
 ---
 
-# Introduction
+# BHTune
 
-BHTune is an open-source PID control-loop auto-tuner for industrial DCS/PLC systems. It
-runs a Modified Relay Feedback Test (MRFT) against a live control loop, then calculates — and,
-with explicit confirmation, writes back — tuned PID constants for three levels of aggressiveness
-(Aggressive, Moderate, Sluggish), so an engineer can pick the one that fits the process.
+Open-source PID auto-tuner for industrial DCS/PLC loops. BHTune runs a Modified Relay Feedback
+Test ([MRFT](guides/mrft-concepts.md)) on one loop at a time and computes **Aggressive**,
+**Moderate**, and **Sluggish** PID constants in the controller's native units. PID write-back
+is optional and requires explicit confirmation plus readback verification.
 
-It targets Yokogawa CentumVP, Honeywell Experion, Schneider Modicon, and Allen-Bradley PlantPAx
-control systems out of the box, with more addable via a plain, contributable
-[TOML template catalog](dcs-templates.md) — no code changes required to support a new
-DCS/PLC family.
+Built-in templates cover **Yokogawa CentumVP**, **Honeywell Experion**, **Schneider Modicon**,
+and **Allen-Bradley PlantPAx**. Add other control systems through a plain
+[TOML template catalog](dcs-templates.md) — no Rust code changes required.
 
-## Design principles
+## Quick start
 
-- **Runs anywhere.** No Windows or COM/DCOM dependency in BHTune itself. OPC DA communication
-  goes over the network to a small Windows-side gateway,
-  [`opcda-bridge`](https://github.com/bytehound-labs/opcda-bridge) — BHTune runs on Linux,
-  macOS, or Windows.
-- **Has no proprietary dependencies.** Every dependency is open-source, machine-enforced in CI via
-  `cargo deny`. There is no licensed UI toolkit, no licensed OPC SDK, and no hardware/software
-  license dongle.
-- **Has two faces, one engine.** A headless CLI for scheduled/scripted tuning and a
-  browser-based web GUI for interactive use, both built on the same tuning engine and the same
-  SQLite database — see [CLI quickstart](getting-started/cli-quickstart.md) and
-  [Web GUI quickstart](getting-started/web-gui-quickstart.md), plus the
-  [Web UI visual reference](guides/web-ui/overview.md).
-- **Stores everything in a plain, open SQLite database.** No encryption, no usage gating, no
-  license dongle — just a single database file anyone can inspect with any SQLite tool.
-- **Is built to be extended.** OPC DA is the primary, supported driver for v1. The tag I/O
-  interface (the `Driver` trait) is deliberately protocol-agnostic, so OPC UA and Modbus
-  drivers can be added later without touching the tuning engine itself.
-
-## What is MRFT?
-
-See [MRFT concepts](guides/mrft-concepts.md) for a plain-language explanation of what a
-Modified Relay Feedback Test actually does to a loop, and why it's a safer, faster alternative
-to open-loop step testing.
-
-## Where to go next
+| Goal                                      | Start here                                                                              |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| Try immediately in a browser (no install) | [Public Simulator Demo](https://bhtunedemo.bytehound.ca/)                               |
+| Install or build BHTune                   | [Installation](getting-started/installation.md)                                         |
+| Run a simulated or scripted CLI tune      | [CLI quickstart](getting-started/cli-quickstart.md)                                     |
+| Run interactive tunes in the browser      | [Web GUI quickstart](getting-started/web-gui-quickstart.md)                             |
+| Tune a live DCS/PLC loop safely           | [Safety guide](guides/safety.md) · [End-to-end tutorial](guides/end-to-end-tutorial.md) |
 
 <figure>
   <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=a91dea754f1b">
     <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-simulator.png?v=a91dea754f1b" alt="BHTune New Tune screen in Full mode with the Simulator driver selected" />
   </a>
-  <figcaption>The browser starts on the New Tune screen; the visual reference covers the complete Full and Demo workflow.</figcaption>
+  <figcaption>BHTune opens on New Tune. See the <a href="guides/web-ui/overview">Web UI visual reference</a> for complete Full and Demo walkthroughs.</figcaption>
 </figure>
 
-- New to BHTune? Start with [Installation](getting-started/installation.md), then either the
-  [CLI quickstart](getting-started/cli-quickstart.md) or the
-  [Web GUI quickstart](getting-started/web-gui-quickstart.md) — both walk through a real tune
-  against the built-in simulator, no plant connection required. For screen-by-screen coverage,
-  continue to the [Web UI visual reference](guides/web-ui/overview.md).
-- Tuning against a real DCS/PLC? See [DCS/PLC templates](dcs-templates.md) for the tag-mapping
-  system, and [Safety](guides/safety.md) for what BHTune does — and refuses to do — around a
-  live, running process.
-- Want to add support for a control system BHTune doesn't cover yet? See
-  [DCS/PLC templates](dcs-templates.md) — contributions are welcome.
+## Design principles
+
+- **Cross-platform & COM-free:** Runs on Linux, macOS, or Windows. Live OPC DA goes over gRPC
+  to the Windows-side [`opcda-bridge`](https://github.com/bytehound-labs/opcda-bridge) gateway.
+- **100% open-source dependencies:** Enforced in CI via `cargo deny` and npm license checks —
+  no proprietary SDKs, UI kits, or license dongles.
+- **Two faces, one engine:** A headless `bhtune` CLI and a browser SPA served by
+  `bhtune-server`, sharing one MRFT engine, safety layer, and SQLite database.
+- **Plain, inspectable SQLite:** All templates, samples, results, and write/actuation audits
+  live in one unencrypted file readable by standard SQLite tools.
+- **Protocol-agnostic driver seam:** OPC DA ships in v1 behind the `Driver` trait; OPC UA and
+  Modbus slot in without touching core MRFT math ([Roadmap](roadmap.md)).
+
+## System overview
+
+```mermaid
+flowchart LR
+  Browser[Browser SPA] -->|HTTP / SSE| Server[bhtune-server]
+  CLI[bhtune CLI] --> Runtime[bhtune-runtime]
+  Server --> Runtime
+  Runtime --> DB[(SQLite)]
+  Runtime --> Sim[In-process Simulator]
+  Runtime -->|gRPC| GW[opcda-bridge-gateway<br/>Windows]
+  GW -->|COM / OPC DA| DCS[DCS / PLC]
+```
+
+## Where to go next
+
+- **Understand MRFT:** [MRFT concepts](guides/mrft-concepts.md) and [Simulator model](guides/simulator-model.md).
+- **Map your DCS/PLC:** [DCS/PLC templates](dcs-templates.md) (contributions welcome).
+- **Operate in production:** [Safety guide](guides/safety.md), [Operator runbook](guides/operator-runbook.md), and [Troubleshooting](guides/troubleshooting.md).
+- **Dive into internals:** [Runtime topology](architecture/topology.md) and [Rust API reference](reference/api.md).
