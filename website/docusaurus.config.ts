@@ -184,6 +184,8 @@ const config: Config = {
         {
           title: "Project",
           items: [
+            { label: "Contributing", to: "/contributing/development" },
+            { label: "Security policy", to: "/contributing/security" },
             {
               label: "Public Simulator Demo",
               href: "https://bhtunedemo.bytehound.ca/",
@@ -191,10 +193,6 @@ const config: Config = {
             {
               label: "GitHub",
               href: "https://github.com/bytehound-labs/bhtune",
-            },
-            {
-              label: "Issues",
-              href: "https://github.com/bytehound-labs/bhtune/issues",
             },
             {
               label: "License (AGPL-3.0-or-later)",

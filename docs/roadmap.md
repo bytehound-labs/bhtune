@@ -42,4 +42,4 @@ Nothing below is tied to a release date — real-world usage on the
 ## Contributing
 
 New [DCS/PLC templates](/dcs-templates) are data-only TOML PRs and especially welcome. See
-[`CONTRIBUTING.md`](https://github.com/bytehound-labs/bhtune/blob/main/CONTRIBUTING.md).
+[Contributing and development](contributing/development.md).

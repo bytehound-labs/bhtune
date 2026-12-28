@@ -176,7 +176,7 @@ than mutating an existing one. Always verify mappings with `bhtune check` before
 
 1. Copy a close block in [`crates/bhtune-core/templates/builtin.toml`](../crates/bhtune-core/templates/builtin.toml) or run `bhtune template export "<name>" out.toml --format toml`.
 2. Populate all suffixes, raw values, `pid_rounding`, `versions`, `description`, and `source`.
-3. Open a PR against `builtin.toml` (CI validates the catalog) — see [`CONTRIBUTING.md`](https://github.com/bytehound-labs/bhtune/blob/main/CONTRIBUTING.md). For private site mappings, use a local [catalog file](#catalog-loading).
+3. Open a PR against `builtin.toml` (CI validates the catalog) — see [Contributing](contributing/development.md). For private site mappings, use a local [catalog file](#catalog-loading).
 
 ## CLI usage
 

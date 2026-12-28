@@ -1,21 +1,11 @@
 # bhtune-db
 
-SQLite persistence for BHTune templates, loop configuration, run history, tuning results,
-write audits, and settings. The crate provides database connection helpers, embedded schema
-migrations, typed repository APIs, and whole-database backup and restore operations.
+Plain, unencrypted SQLite persistence (`sqlx`, WAL mode) for templates, loops, tune runs,
+samples, results, write/actuation audits, settings, and library-level `backup_to`/`restore_from`.
 
-`connect` applies the embedded schema to fresh databases and rejects incompatible SQLx
-migration histories. Preserve a verified backup and use a new database file; incompatible
-history is never rewritten automatically.
+- `connect` applies the embedded schema and rejects unknown migration histories without
+  rewriting or deleting the file.
+- `connect_read_only` opens existing databases without creating files or allowing SQL writes.
+- Protect the database file and backups with OS permissions.
 
-`connect_read_only` opens an existing database without creating it or applying migrations. It
-rejects incompatible migration history, and SQL write statements are rejected by SQLite.
-
-Template precision is stored in constrained kind/count columns and copied into each
-run's template snapshot. Calculated results remain full precision; PID write audits
-record controller-ready targets separately from original values and actual readbacks.
-
-The database is plain and unencrypted. Protect the database file and its backups using the
-operating system's access controls.
-
-API documentation: <https://docs.rs/bhtune-db>
+Documentation: <https://bytehound-labs.github.io/bhtune/architecture/persistence>

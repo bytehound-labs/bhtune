@@ -44,4 +44,4 @@ React + TypeScript SPA in `frontend/` communicating exclusively with `bhtune-ser
 
 Release embeds `frontend/dist/` in `bhtune-server`; Vite dev proxy (`just dev`) is dev-only;
 `website/` (Docusaurus) is a separate static docs build. Playwright validates real Full/Demo
-browser flows ([Testing](https://github.com/bytehound-labs/bhtune/blob/main/CONTRIBUTING.md#testing)).
+browser flows ([Testing](../contributing/development.md#testing)).

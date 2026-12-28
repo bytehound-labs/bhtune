@@ -60,7 +60,7 @@ Read the [Safety Guide](docs/guides/safety.md) before tuning live equipment.
 | CLI & config schemas    | [CLI reference](docs/reference/cli.md) · [Config reference](docs/reference/config.md)                   |
 | Web UI visual reference | [Web UI overview](docs/guides/web-ui/overview.md)                                                       |
 | Operations & fixes      | [Operator runbook](docs/guides/operator-runbook.md) · [Troubleshooting](docs/guides/troubleshooting.md) |
-| Contributing & tests    | [CONTRIBUTING.md](CONTRIBUTING.md)                                                                      |
+| Contributing & security | [Contributing](docs/contributing/development.md) · [Security policy](docs/contributing/security.md)     |
 
 ## License
 
