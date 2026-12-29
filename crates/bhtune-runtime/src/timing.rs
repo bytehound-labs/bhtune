@@ -93,7 +93,7 @@ impl DurationAccumulator {
     fn finish(&self) -> TimingSummary {
         TimingSummary {
             count: self.count,
-            mean_ms: (self.count > 0).then(|| self.total_ms / self.count as f64),
+            mean_ms: (self.count > 0).then_some(self.total_ms / self.count as f64),
             max_ms: self.max_ms,
         }
     }
@@ -213,9 +213,9 @@ impl PollTimingAccumulator {
         self.previous_timestamp?;
 
         let mean_sample_gap_ms = (self.sample_gap_count > 0)
-            .then(|| self.total_gap_micros as f64 / self.sample_gap_count as f64 / 1_000.0);
+            .then_some(self.total_gap_micros as f64 / self.sample_gap_count as f64 / 1_000.0);
         let max_sample_gap_ms =
-            (self.sample_gap_count > 0).then(|| self.max_gap_micros as f64 / 1_000.0);
+            (self.sample_gap_count > 0).then_some(self.max_gap_micros as f64 / 1_000.0);
         let measured_oscillation_period_ms =
             measured_oscillation_period_ms.filter(|period| period.is_finite() && *period > 0.0);
         let approximate_samples_per_period = measured_oscillation_period_ms.and_then(|period| {
