@@ -1,30 +1,154 @@
 /**
- * Any CSS included here will be global. The classic template
- * bundles Infima by default. Infima is a CSS framework designed to
- * work well for content-centric websites.
+ * BHTune documentation theme aligned with the Web UI's Catppuccin Latte (light)
+ * and Catppuccin Mocha (dark) palette.
  */
 
-/* You can override the default Infima variables here. */
 :root {
-  --ifm-color-primary: #2e8555;
-  --ifm-color-primary-dark: #29784c;
-  --ifm-color-primary-darker: #277148;
-  --ifm-color-primary-darkest: #205d3b;
-  --ifm-color-primary-light: #33925d;
-  --ifm-color-primary-lighter: #359962;
-  --ifm-color-primary-lightest: #3cad6e;
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --ifm-color-primary: #1e66f5;
+  --ifm-color-primary-dark: #0b56eb;
+  --ifm-color-primary-darker: #0a51df;
+  --ifm-color-primary-darkest: #0843b8;
+  --ifm-color-primary-light: #3879f6;
+  --ifm-color-primary-lighter: #4682f7;
+  --ifm-color-primary-lightest: #6d9cf9;
+
+  --ifm-background-color: #fafbfc;
+  --ifm-background-surface-color: #eff1f5;
+  --ifm-navbar-background-color: rgb(250 251 252 / 92%);
+  --ifm-font-color-base: #3d4058;
+  --ifm-heading-color: #25273a;
+  --ifm-toc-border-color: #dce0e8;
+  --ifm-hr-border-color: #dce0e8;
+  --ifm-table-stripe-background: rgb(230 233 239 / 45%);
+  --ifm-code-font-size: 92%;
+  --ifm-global-radius: 0.5rem;
+  --docusaurus-highlighted-code-line-bg: rgb(30 102 245 / 10%);
+
+  --bhtune-figure-bg: #eff1f5;
+  --bhtune-figure-border: #ccd0da;
+  --bhtune-figure-shadow: 0 8px 24px rgb(37 39 58 / 8%);
+  --bhtune-caption-color: #5c5f77;
+  --bhtune-surface-border: #dce0e8;
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme="dark"] {
-  --ifm-color-primary: #25c2a0;
-  --ifm-color-primary-dark: #21af90;
-  --ifm-color-primary-darker: #1fa588;
-  --ifm-color-primary-darkest: #1a8870;
-  --ifm-color-primary-light: #29d5b0;
-  --ifm-color-primary-lighter: #32d8b4;
-  --ifm-color-primary-lightest: #4fddbf;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --ifm-color-primary: #89b4fa;
+  --ifm-color-primary-dark: #699ff9;
+  --ifm-color-primary-darker: #5995f8;
+  --ifm-color-primary-darkest: #2976f6;
+  --ifm-color-primary-light: #a9c9fb;
+  --ifm-color-primary-lighter: #b9d3fc;
+  --ifm-color-primary-lightest: #e9f1fe;
+
+  --ifm-background-color: #1e1e2e;
+  --ifm-background-surface-color: #181825;
+  --ifm-navbar-background-color: rgb(24 24 37 / 92%);
+  --ifm-footer-background-color: #11111b;
+  --ifm-font-color-base: #cdd6f4;
+  --ifm-heading-color: #eef2ff;
+  --ifm-toc-border-color: #313244;
+  --ifm-hr-border-color: #313244;
+  --ifm-table-stripe-background: rgb(49 50 68 / 38%);
+  --ifm-code-background: #313244;
+  --docusaurus-highlighted-code-line-bg: rgb(137 180 250 / 16%);
+
+  --bhtune-figure-bg: #181825;
+  --bhtune-figure-border: #313244;
+  --bhtune-figure-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+  --bhtune-caption-color: #a6adc8;
+  --bhtune-surface-border: #313244;
+}
+
+.navbar {
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--bhtune-surface-border);
+  box-shadow: none;
+}
+
+.navbar__title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.markdown h1:first-child {
+  letter-spacing: -0.02em;
+}
+
+.markdown h2 {
+  margin-top: 2.2rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--bhtune-surface-border);
+  letter-spacing: -0.015em;
+}
+
+.markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+
+@media (max-width: 768px) {
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.markdown th {
+  text-align: left;
+  font-weight: 600;
+  background-color: var(--ifm-background-surface-color);
+}
+
+.markdown figure {
+  margin: 1.5rem 0;
+  padding: 0.75rem;
+  background: var(--bhtune-figure-bg);
+  border: 1px solid var(--bhtune-figure-border);
+  border-radius: 0.75rem;
+  box-shadow: var(--bhtune-figure-shadow);
+  transition: border-color 150ms ease;
+}
+
+.markdown figure:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+.markdown figure > a {
+  display: block;
+  line-height: 0;
+}
+
+.markdown figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.45rem;
+}
+
+.markdown figcaption {
+  margin-top: 0.65rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--bhtune-caption-color);
+  text-align: center;
+}
+
+.docusaurus-mermaid-container {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  background: var(--bhtune-figure-bg);
+  border: 1px solid var(--bhtune-surface-border);
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.alert {
+  border-radius: 0.6rem;
+}
+
+.footer--dark {
+  border-top: 1px solid var(--bhtune-surface-border);
 }

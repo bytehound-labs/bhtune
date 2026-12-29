@@ -1,0 +1,8 @@
+{
+  "label": "Contributing",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "description": "Development workflow, testing, CI gates, screenshot automation, and security policy."
+  }
+}

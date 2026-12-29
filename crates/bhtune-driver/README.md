@@ -1,17 +1,10 @@
 # bhtune-driver
 
-The asynchronous `Driver` trait and tag-I/O types used by BHTune, with implementations for
-OPC DA, in-process FOPDT/SOPDT/integrating-second-order simulation, and recorded-trace replay.
+Asynchronous `Driver` trait and implementations: COM-free `OpcDaDriver` (via `opcda-bridge`),
+in-process `SimulatorDriver` (FOPDT / SOPDT / integrating 2nd-order), `ReplayDriver`, and
+`ReadOnlyDriver` (rejects writes and browse).
 
-`OpcDaDriver` communicates through the separate `opcda-bridge` gateway; the application does
-not use Windows COM/DCOM directly. `SimulatorDriver` provides a synthetic process for tests
-and demonstrations, while `ReplayDriver` validates the driver abstraction against recorded
-traces. `ReadOnlyDriver` forwards reads and capabilities while rejecting writes and browse
-operations.
+Search-index auto-refresh defaults off on new enrollment and is persisted per server via
+`set_search_index_auto_refresh`; disabling preserves cached tags and active builds.
 
-Index status preserves the saved per-server auto-refresh choice and actual schedule.
-New enrollment defaults off; `set_search_index_auto_refresh` opts in explicitly. Manual
-refresh/retry leaves the choice unchanged. Disable stops future scheduling without deleting
-cached tags or cancelling an active build.
-
-API documentation: <https://docs.rs/bhtune-driver>
+Documentation: <https://bytehound-labs.github.io/bhtune/architecture/crate-graph>

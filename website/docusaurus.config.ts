@@ -53,6 +53,10 @@ const config: Config = {
     locales: ["en"],
   },
 
+  markdown: {
+    mermaid: true,
+  },
+
   presets: [
     [
       "classic",
@@ -85,6 +89,22 @@ const config: Config = {
     colorMode: {
       respectPrefersColorScheme: true,
     },
+    docs: {
+      sidebar: {
+        hideable: true,
+        autoCollapseCategories: true,
+      },
+    },
+    tableOfContents: {
+      minHeadingLevel: 2,
+      maxHeadingLevel: 3,
+    },
+    mermaid: {
+      theme: {
+        light: "neutral",
+        dark: "dark",
+      },
+    },
     navbar: {
       title: "BHTune",
       logo: {
@@ -101,6 +121,36 @@ const config: Config = {
             ]
           : []),
         {
+          to: "/getting-started/installation",
+          label: "Getting Started",
+          position: "left",
+        },
+        {
+          to: "/category/guides",
+          label: "Guides",
+          position: "left",
+        },
+        {
+          to: "/dcs-templates",
+          label: "Templates",
+          position: "left",
+        },
+        {
+          to: "/category/architecture",
+          label: "Architecture",
+          position: "left",
+        },
+        {
+          to: "/category/reference",
+          label: "Reference",
+          position: "left",
+        },
+        {
+          href: "https://bhtunedemo.bytehound.ca/",
+          label: "Live Demo",
+          position: "right",
+        },
+        {
           href: "https://github.com/bytehound-labs/bhtune",
           label: "GitHub",
           position: "right",
@@ -111,24 +161,38 @@ const config: Config = {
       style: "dark",
       links: [
         {
-          title: "Docs",
+          title: "Start",
           items: [
             { label: "Introduction", to: "/" },
-            { label: "Getting started", to: "/getting-started/installation" },
+            { label: "Installation", to: "/getting-started/installation" },
+            { label: "CLI quickstart", to: "/getting-started/cli-quickstart" },
+            {
+              label: "Web GUI quickstart",
+              to: "/getting-started/web-gui-quickstart",
+            },
+          ],
+        },
+        {
+          title: "Guides & Reference",
+          items: [
+            { label: "Safety guide", to: "/guides/safety" },
             { label: "DCS/PLC templates", to: "/dcs-templates" },
+            { label: "CLI reference", to: "/reference/cli" },
             { label: "Rust API reference", to: "/reference/api" },
           ],
         },
         {
           title: "Project",
           items: [
+            { label: "Contributing", to: "/contributing/development" },
+            { label: "Security policy", to: "/contributing/security" },
+            {
+              label: "Public Simulator Demo",
+              href: "https://bhtunedemo.bytehound.ca/",
+            },
             {
               label: "GitHub",
               href: "https://github.com/bytehound-labs/bhtune",
-            },
-            {
-              label: "Issues",
-              href: "https://github.com/bytehound-labs/bhtune/issues",
             },
             {
               label: "License (AGPL-3.0-or-later)",
@@ -142,11 +206,33 @@ const config: Config = {
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
-      additionalLanguages: ["toml", "bash", "rust"],
+      additionalLanguages: [
+        "toml",
+        "bash",
+        "rust",
+        "powershell",
+        "json",
+        "yaml",
+        "diff",
+        "ini",
+      ],
     },
   } satisfies Preset.ThemeConfig,
 
-  themes: ["@easyops-cn/docusaurus-search-local"],
+  themes: [
+    "@docusaurus/theme-mermaid",
+    [
+      "@easyops-cn/docusaurus-search-local",
+      {
+        hashed: true,
+        indexBlog: false,
+        docsRouteBasePath: "/",
+        docsDir: "../docs",
+        highlightSearchTermsOnTargetPage: true,
+        explicitSearchResultPath: true,
+      },
+    ],
+  ],
 };
 
 export default config;
