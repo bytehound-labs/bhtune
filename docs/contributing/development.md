@@ -135,6 +135,12 @@ Run the smallest affected check first, then all applicable gates:
   pnpm docs:screenshots:validate # verify section coverage & doc markers
   pnpm docs:screenshots:gallery  # generate frontend/test-results/docs-screenshots/index.html
   ```
+  The README demo GIF `bhtune-tune-demo.gif` is likewise generated-only and never committed, but
+  it is unlocked: it has no manifest entry or content hash, so validation is structural only (GIF
+  header, 800px width, positive height, at most 5 MB). Encoding lives in
+  `scripts/web-ui-screenshots.mjs` (`encodeTuneDemoGif`) and requires `ffmpeg` locally. If the demo
+  story changes and browsers cache the old image, manually bump a `?v=` query on the README GIF
+  URL; the lock rewrite does not hash it.
 - **Contributing a DCS/PLC template:** Add a new uniquely named `[[template]]` to
   `crates/bhtune-core/templates/builtin.toml` ([DCS/PLC templates](../dcs-templates.md#contributing-a-template)).
 - **Releases:** `release-plz` is git-only; `.github/workflows/release.yml` solely owns GitHub

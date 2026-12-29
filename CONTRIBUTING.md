@@ -53,8 +53,11 @@ Run the smallest affected check first, then all applicable gates (`just check`, 
 
 PNGs are never committed; `docs/reference/web-ui-screenshots.json` is the workflow-owned text
 lock validated against `documentationId`/`data-doc-section` markers (`pnpm docs:screenshots`,
-`docs:screenshots:check`, `docs:screenshots:validate`, `docs:screenshots:gallery`). Full
-policy: [Documentation and Web UI screenshots](docs/contributing/development.md#documentation-and-web-ui-screenshots).
+`docs:screenshots:check`, `docs:screenshots:validate`, `docs:screenshots:gallery`).
+`bhtune-tune-demo.gif` is likewise generated-only and never committed, but it is unlocked: it has
+no manifest entry or content hash, is checked structurally only (GIF header, 800px width,
+positive height, at most 5 MB), and local encoding requires `ffmpeg`. Full policy:
+[Documentation and Web UI screenshots](docs/contributing/development.md#documentation-and-web-ui-screenshots).
 
 ## License
 

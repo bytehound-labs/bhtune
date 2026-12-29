@@ -42,7 +42,7 @@ export default defineConfig({
       ? [
           {
             name: "full",
-            testMatch: "**/full.spec.ts",
+            testMatch: ["**/full.spec.ts", "**/tune-demo.spec.ts"],
             use: {
               ...devices["Desktop Chrome"],
               baseURL:
@@ -77,7 +77,7 @@ export default defineConfig({
         : [
             {
               name: "full",
-              testMatch: "**/full.spec.ts",
+              testMatch: ["**/full.spec.ts", "**/tune-demo.spec.ts"],
               use: {
                 ...devices["Desktop Chrome"],
                 baseURL:

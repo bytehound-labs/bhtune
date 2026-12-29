@@ -359,6 +359,42 @@ const sample = (
   },
 });
 
+const GIF_DEMO_SAMPLE_COUNT = 120;
+
+function buildGifDemoSamples() {
+  const samples: ReturnType<typeof sample>[] = [];
+  const step = 1 - Math.exp(-1 / 6);
+  let pv = 50;
+  for (let tick = 0; tick < GIF_DEMO_SAMPLE_COUNT; tick += 1) {
+    const mv =
+      tick === 0 || tick >= GIF_DEMO_SAMPLE_COUNT - 2
+        ? 50
+        : Math.floor((tick - 1) / 20) % 2 === 0
+          ? 60
+          : 40;
+    if (tick > 0) {
+      const target = 50 + 0.9 * (mv - 50);
+      pv = Math.round((pv + step * (target - pv)) * 100) / 100;
+    }
+    const cyclesCompleted = Math.max(0, Math.min(2, Math.floor(tick / 40) - 1));
+    const base = sample(tick, pv, mv);
+    samples.push({
+      ...base,
+      state: {
+        counter_all_switches: Math.floor(tick / 20),
+        cycles_completed: cyclesCompleted,
+        cycles_remaining: 2 - cyclesCompleted,
+        hysteresis: 1,
+        mv_sign_next_step: Math.floor(tick / 20) % 2 === 0 ? 1 : -1,
+        mv_value_current: mv,
+      },
+    });
+  }
+  return samples;
+}
+
+export const gifDemoSamples = buildGifDemoSamples();
+
 const completedRun = {
   id: 4242,
   tag_name: "Area01.FIC101.PV",
