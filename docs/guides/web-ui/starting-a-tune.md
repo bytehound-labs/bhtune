@@ -34,8 +34,8 @@ automatic PID write-back.
 
 {/* web-ui-screenshot: full-tune-opc */}
 <figure>
-  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=a6cceb2e20b7">
-    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=a6cceb2e20b7" alt="Full mode OPC DA New Tune form showing connection, test parameters, and Loop mapping" />
+  <a href="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=de79dc910b60">
+    <img src="https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=de79dc910b60" alt="Full mode OPC DA New Tune form showing connection, test parameters, and Loop mapping" />
   </a>
   <figcaption>OPC DA mode exposes gateway connection, loop mapping, and optional automatic PID settings.</figcaption>
 </figure>
