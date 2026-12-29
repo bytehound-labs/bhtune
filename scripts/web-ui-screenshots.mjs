@@ -288,22 +288,53 @@ function gifDimensions(path) {
   };
 }
 
+function trustedFfmpegExecutable() {
+  const candidates =
+    process.platform === "win32"
+      ? [
+          join(
+            process.env.ProgramW6432 ?? String.raw`C:\Program Files`,
+            "ffmpeg",
+            "bin",
+            "ffmpeg.exe",
+          ),
+          join(
+            process.env.ProgramFiles ?? String.raw`C:\Program Files`,
+            "ffmpeg",
+            "bin",
+            "ffmpeg.exe",
+          ),
+          String.raw`C:\ffmpeg\bin\ffmpeg.exe`,
+        ]
+      : [
+          "/usr/bin/ffmpeg",
+          "/usr/local/bin/ffmpeg",
+          "/opt/homebrew/bin/ffmpeg",
+        ];
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
 function runFfmpeg(args) {
-  const result = spawnSync("ffmpeg", args, {
+  const ffmpeg = trustedFfmpegExecutable();
+  if (!ffmpeg) {
+    throw new Error(
+      `ffmpeg is required to encode ${GIF_OUTPUT}: no ffmpeg executable found in a trusted location; install ffmpeg and rerun pnpm docs:screenshots`,
+    );
+  }
+  const result = spawnSync(ffmpeg, args, {
     encoding: "utf8",
     stdio: ["ignore", "ignore", "pipe"],
   });
   if (result.error) {
-    const detail =
-      result.error.code === "ENOENT"
-        ? "ffmpeg was not found on PATH"
-        : result.error.message;
-    throw new Error(`ffmpeg is required to encode ${GIF_OUTPUT}: ${detail}`);
+    throw new Error(
+      `ffmpeg is required to encode ${GIF_OUTPUT}: ${result.error.message}`,
+    );
   }
   if (result.status !== 0) {
     const stderr = (result.stderr ?? "").trim().split("\n").at(-1) ?? "";
+    const detail = stderr ? `: ${stderr}` : "";
     throw new Error(
-      `ffmpeg is required to encode ${GIF_OUTPUT} and exited with status ${result.status}${stderr ? `: ${stderr}` : ""}`,
+      `ffmpeg is required to encode ${GIF_OUTPUT} and exited with status ${result.status}${detail}`,
     );
   }
 }

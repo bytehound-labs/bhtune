@@ -3,7 +3,6 @@
   "workspaces": {
     ".": {
       "ignoreDependencies": ["prettier"],
-      "ignoreBinaries": ["ffmpeg"],
     },
     "frontend": {
       "entry": [
