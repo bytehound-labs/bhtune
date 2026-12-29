@@ -40,7 +40,7 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-function unfilterPng(png) {
+function readPngChunks(png) {
   const signature = Buffer.from([
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
   ]);
@@ -76,25 +76,84 @@ function unfilterPng(png) {
     }
     offset = end;
   }
-  if (!header || compressed.length === 0) {
-    throw new Error("PNG is missing IHDR or IDAT chunks");
-  }
+  return { header, compressed };
+}
 
-  const bytesPerPixel =
-    {
-      0: 1,
-      2: 3,
-      4: 2,
-      6: 4,
-    }[header.colorType] ?? 0;
+function pngBytesPerPixel(header) {
+  if (!header) {
+    throw new Error("PNG is missing an IHDR chunk");
+  }
+  const bytesPerPixel = {
+    0: 1,
+    2: 3,
+    4: 2,
+    6: 4,
+  }[header.colorType];
   if (
     header.bitDepth !== 8 ||
-    bytesPerPixel === 0 ||
+    !bytesPerPixel ||
     header.compression !== 0 ||
     header.filter !== 0 ||
     header.interlace !== 0
   ) {
     throw new Error("unsupported PNG format");
+  }
+  return bytesPerPixel;
+}
+
+function paethPredictor(left, up, upperLeft) {
+  const estimate = left + up - upperLeft;
+  const leftDistance = Math.abs(estimate - left);
+  const upDistance = Math.abs(estimate - up);
+  const upperLeftDistance = Math.abs(estimate - upperLeft);
+  if (leftDistance <= upDistance && leftDistance <= upperLeftDistance) {
+    return left;
+  }
+  if (upDistance <= upperLeftDistance) {
+    return up;
+  }
+  return upperLeft;
+}
+
+function pngPredictor(filterType, left, up, upperLeft) {
+  switch (filterType) {
+    case 0:
+      return 0;
+    case 1:
+      return left;
+    case 2:
+      return up;
+    case 3:
+      return Math.floor((left + up) / 2);
+    case 4:
+      return paethPredictor(left, up, upperLeft);
+    default:
+      throw new Error(`unsupported PNG filter type: ${filterType}`);
+  }
+}
+
+function unfilterPngRow(filtered, source, target, previous, bytesPerPixel) {
+  const filterType = filtered[source];
+  for (let column = 0; column < target.length; column += 1) {
+    const left = column >= bytesPerPixel ? target[column - bytesPerPixel] : 0;
+    const upperLeft =
+      column >= bytesPerPixel ? previous[column - bytesPerPixel] : 0;
+    const predictor = pngPredictor(
+      filterType,
+      left,
+      previous[column],
+      upperLeft,
+    );
+    target[column] = (filtered[source + 1 + column] + predictor) & 0xff;
+  }
+  return target;
+}
+
+function unfilterPng(png) {
+  const { header, compressed } = readPngChunks(png);
+  const bytesPerPixel = pngBytesPerPixel(header);
+  if (compressed.length === 0) {
+    throw new Error("PNG is missing IDAT chunks");
   }
 
   const rowBytes = header.width * bytesPerPixel;
@@ -110,40 +169,16 @@ function unfilterPng(png) {
   let source = 0;
   let previous = Buffer.alloc(rowBytes);
   for (let row = 0; row < header.height; row += 1) {
-    const filterType = filtered[source];
-    source += 1;
     const targetOffset = row * rowBytes;
     const target = pixels.subarray(targetOffset, targetOffset + rowBytes);
-    for (let column = 0; column < rowBytes; column += 1) {
-      const left = column >= bytesPerPixel ? target[column - bytesPerPixel] : 0;
-      const up = previous[column];
-      const upperLeft =
-        column >= bytesPerPixel ? previous[column - bytesPerPixel] : 0;
-      let predictor = 0;
-      if (filterType === 1) {
-        predictor = left;
-      } else if (filterType === 2) {
-        predictor = up;
-      } else if (filterType === 3) {
-        predictor = Math.floor((left + up) / 2);
-      } else if (filterType === 4) {
-        const estimate = left + up - upperLeft;
-        const leftDistance = Math.abs(estimate - left);
-        const upDistance = Math.abs(estimate - up);
-        const upperLeftDistance = Math.abs(estimate - upperLeft);
-        predictor =
-          leftDistance <= upDistance && leftDistance <= upperLeftDistance
-            ? left
-            : upDistance <= upperLeftDistance
-              ? up
-              : upperLeft;
-      } else if (filterType !== 0) {
-        throw new Error(`unsupported PNG filter type: ${filterType}`);
-      }
-      target[column] = (filtered[source + column] + predictor) & 0xff;
-    }
-    source += rowBytes;
-    previous = target;
+    previous = unfilterPngRow(
+      filtered,
+      source,
+      target,
+      previous,
+      bytesPerPixel,
+    );
+    source += rowBytes + 1;
   }
   return { header, pixels };
 }
@@ -152,15 +187,42 @@ function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
+function pixelRgb(pixels, offset, colorType) {
+  const first = pixels[offset];
+  if (colorType === 0 || colorType === 4) {
+    return [first, first, first];
+  }
+  return [first, pixels[offset + 1], pixels[offset + 2]];
+}
+
+function visualSample(
+  pixels,
+  header,
+  bytesPerPixel,
+  blockX,
+  blockY,
+  sampleSize,
+) {
+  const totals = [0, 0, 0];
+  let count = 0;
+  const endY = Math.min(blockY + sampleSize, header.height);
+  const endX = Math.min(blockX + sampleSize, header.width);
+  for (let y = blockY; y < endY; y += 1) {
+    for (let x = blockX; x < endX; x += 1) {
+      const offset = (y * header.width + x) * bytesPerPixel;
+      const rgb = pixelRgb(pixels, offset, header.colorType);
+      totals[0] += rgb[0];
+      totals[1] += rgb[1];
+      totals[2] += rgb[2];
+      count += 1;
+    }
+  }
+  return Buffer.from(totals.map((total) => Math.floor(total / count / 128)));
+}
+
 function visualSha256(path) {
   const { header, pixels } = unfilterPng(readFileSync(path));
-  const bytesPerPixel =
-    {
-      0: 1,
-      2: 3,
-      4: 2,
-      6: 4,
-    }[header.colorType] ?? 0;
+  const bytesPerPixel = pngBytesPerPixel(header);
   const sampleSize = 8;
   const sampleWidth = Math.ceil(header.width / sampleSize);
   const sampleHeight = Math.ceil(header.height / sampleSize);
@@ -170,36 +232,16 @@ function visualSha256(path) {
   let output = 0;
   for (let blockY = 0; blockY < header.height; blockY += sampleSize) {
     for (let blockX = 0; blockX < header.width; blockX += sampleSize) {
-      const redGreenBlue = [0, 0, 0];
-      let count = 0;
-      for (
-        let y = blockY;
-        y < Math.min(blockY + sampleSize, header.height);
-        y += 1
-      ) {
-        for (
-          let x = blockX;
-          x < Math.min(blockX + sampleSize, header.width);
-          x += 1
-        ) {
-          const offset = (y * header.width + x) * bytesPerPixel;
-          const first = pixels[offset];
-          if (header.colorType === 0 || header.colorType === 4) {
-            redGreenBlue[0] += first;
-            redGreenBlue[1] += first;
-            redGreenBlue[2] += first;
-          } else {
-            redGreenBlue[0] += first;
-            redGreenBlue[1] += pixels[offset + 1];
-            redGreenBlue[2] += pixels[offset + 2];
-          }
-          count += 1;
-        }
-      }
-      for (const channel of redGreenBlue) {
-        fingerprint[output] = Math.floor(channel / count / 128);
-        output += 1;
-      }
+      const sample = visualSample(
+        pixels,
+        header,
+        bytesPerPixel,
+        blockX,
+        blockY,
+        sampleSize,
+      );
+      fingerprint.set(sample, output);
+      output += sample.length;
     }
   }
 
