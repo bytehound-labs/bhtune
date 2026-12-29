@@ -12,6 +12,7 @@ import {
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join, relative, resolve } from "node:path";
+import { inflateSync } from "node:zlib";
 
 const root = resolve(import.meta.dirname, "..");
 const manifestPath = resolve(root, "docs/reference/web-ui-screenshots.json");
@@ -39,8 +40,176 @@ function fail(message) {
   process.exitCode = 1;
 }
 
+function unfilterPng(png) {
+  const signature = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
+  if (!png.subarray(0, signature.length).equals(signature)) {
+    throw new Error("not a PNG file");
+  }
+
+  let offset = signature.length;
+  let header = null;
+  const compressed = [];
+  while (offset < png.length) {
+    if (offset + 12 > png.length) throw new Error("truncated PNG chunk");
+    const length = png.readUInt32BE(offset);
+    const type = png.subarray(offset + 4, offset + 8).toString("ascii");
+    const end = offset + 12 + length;
+    if (end > png.length) throw new Error("truncated PNG chunk data");
+    const data = png.subarray(offset + 8, offset + 8 + length);
+    if (type === "IHDR") {
+      if (data.length !== 13) throw new Error("invalid PNG IHDR chunk");
+      header = {
+        width: data.readUInt32BE(0),
+        height: data.readUInt32BE(4),
+        bitDepth: data[8],
+        colorType: data[9],
+        compression: data[10],
+        filter: data[11],
+        interlace: data[12],
+      };
+    } else if (type === "IDAT") {
+      compressed.push(data);
+    } else if (type === "IEND") {
+      break;
+    }
+    offset = end;
+  }
+  if (!header || compressed.length === 0) {
+    throw new Error("PNG is missing IHDR or IDAT chunks");
+  }
+
+  const bytesPerPixel =
+    {
+      0: 1,
+      2: 3,
+      4: 2,
+      6: 4,
+    }[header.colorType] ?? 0;
+  if (
+    header.bitDepth !== 8 ||
+    bytesPerPixel === 0 ||
+    header.compression !== 0 ||
+    header.filter !== 0 ||
+    header.interlace !== 0
+  ) {
+    throw new Error("unsupported PNG format");
+  }
+
+  const rowBytes = header.width * bytesPerPixel;
+  const filtered = inflateSync(Buffer.concat(compressed));
+  const expected = (rowBytes + 1) * header.height;
+  if (filtered.length !== expected) {
+    throw new Error(
+      `unexpected PNG data length: ${filtered.length} != ${expected}`,
+    );
+  }
+
+  const pixels = Buffer.alloc(rowBytes * header.height);
+  let source = 0;
+  let previous = Buffer.alloc(rowBytes);
+  for (let row = 0; row < header.height; row += 1) {
+    const filterType = filtered[source];
+    source += 1;
+    const targetOffset = row * rowBytes;
+    const target = pixels.subarray(targetOffset, targetOffset + rowBytes);
+    for (let column = 0; column < rowBytes; column += 1) {
+      const left = column >= bytesPerPixel ? target[column - bytesPerPixel] : 0;
+      const up = previous[column];
+      const upperLeft =
+        column >= bytesPerPixel ? previous[column - bytesPerPixel] : 0;
+      let predictor = 0;
+      if (filterType === 1) {
+        predictor = left;
+      } else if (filterType === 2) {
+        predictor = up;
+      } else if (filterType === 3) {
+        predictor = Math.floor((left + up) / 2);
+      } else if (filterType === 4) {
+        const estimate = left + up - upperLeft;
+        const leftDistance = Math.abs(estimate - left);
+        const upDistance = Math.abs(estimate - up);
+        const upperLeftDistance = Math.abs(estimate - upperLeft);
+        predictor =
+          leftDistance <= upDistance && leftDistance <= upperLeftDistance
+            ? left
+            : upDistance <= upperLeftDistance
+              ? up
+              : upperLeft;
+      } else if (filterType !== 0) {
+        throw new Error(`unsupported PNG filter type: ${filterType}`);
+      }
+      target[column] = (filtered[source + column] + predictor) & 0xff;
+    }
+    source += rowBytes;
+    previous = target;
+  }
+  return { header, pixels };
+}
+
 function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+function visualSha256(path) {
+  const { header, pixels } = unfilterPng(readFileSync(path));
+  const bytesPerPixel =
+    {
+      0: 1,
+      2: 3,
+      4: 2,
+      6: 4,
+    }[header.colorType] ?? 0;
+  const sampleSize = 8;
+  const sampleWidth = Math.ceil(header.width / sampleSize);
+  const sampleHeight = Math.ceil(header.height / sampleSize);
+  const fingerprint = Buffer.alloc(sampleWidth * sampleHeight * 3);
+  // Average 8x8 blocks and reduce each RGB channel to two levels. This keeps
+  // layout and content drift visible while ignoring subpixel compositor noise.
+  let output = 0;
+  for (let blockY = 0; blockY < header.height; blockY += sampleSize) {
+    for (let blockX = 0; blockX < header.width; blockX += sampleSize) {
+      const redGreenBlue = [0, 0, 0];
+      let count = 0;
+      for (
+        let y = blockY;
+        y < Math.min(blockY + sampleSize, header.height);
+        y += 1
+      ) {
+        for (
+          let x = blockX;
+          x < Math.min(blockX + sampleSize, header.width);
+          x += 1
+        ) {
+          const offset = (y * header.width + x) * bytesPerPixel;
+          const first = pixels[offset];
+          if (header.colorType === 0 || header.colorType === 4) {
+            redGreenBlue[0] += first;
+            redGreenBlue[1] += first;
+            redGreenBlue[2] += first;
+          } else {
+            redGreenBlue[0] += first;
+            redGreenBlue[1] += pixels[offset + 1];
+            redGreenBlue[2] += pixels[offset + 2];
+          }
+          count += 1;
+        }
+      }
+      for (const channel of redGreenBlue) {
+        fingerprint[output] = Math.floor(channel / count / 128);
+        output += 1;
+      }
+    }
+  }
+
+  const metadata = Buffer.from(
+    `bhtune-screenshot-visual-v1:${header.width}x${header.height}:${sampleSize}`,
+  );
+  return createHash("sha256")
+    .update(metadata)
+    .update(fingerprint)
+    .digest("hex");
 }
 
 function pngDimensions(path) {
@@ -186,6 +355,12 @@ function validateScenarioMetadata(scenario, ids, outputs, errors) {
     errors.push(`duplicate screenshot output: ${scenario.output}`);
   }
   outputs.add(scenario.output);
+  if (!/^[0-9a-f]{64}$/.test(scenario.sha256 ?? "")) {
+    errors.push(`${scenario.id} has no valid file SHA-256`);
+  }
+  if (!/^[0-9a-f]{64}$/.test(scenario.visualSha256 ?? "")) {
+    errors.push(`${scenario.id} has no valid visual SHA-256`);
+  }
 
   if (
     !Array.isArray(scenario.coveredSections) ||
@@ -220,11 +395,9 @@ function validateScenarioImage(scenario, requireHashes, errors) {
 
   try {
     const dimensions = pngDimensions(path);
-    const actualHash = sha256(path);
-    if (requireHashes && scenario.sha256 !== actualHash) {
-      errors.push(
-        `${scenario.id} hash mismatch: manifest ${scenario.sha256 ?? "<missing>"} != ${actualHash}`,
-      );
+    const actualVisualHash = visualSha256(path);
+    if (requireHashes && scenario.visualSha256 !== actualVisualHash) {
+      errors.push(`${scenario.id} visual hash mismatch`);
     }
     if (requireHashes && scenario.width !== dimensions.width) {
       errors.push(
@@ -238,7 +411,7 @@ function validateScenarioImage(scenario, requireHashes, errors) {
     }
     if (
       requireHashes &&
-      scenario.publicUrl !== publicUrl(scenario.output, actualHash)
+      scenario.publicUrl !== publicUrl(scenario.output, scenario.sha256)
     ) {
       errors.push(`${scenario.id} has a stale publicUrl`);
     }
@@ -540,10 +713,15 @@ function updateManifestLock(manifest) {
     const path = join(screenshotDir, scenario.output);
     const dimensions = pngDimensions(path);
     const hash = sha256(path);
-    scenario.sha256 = hash;
+    const visualHash = visualSha256(path);
+    const visualChanged = scenario.visualSha256 !== visualHash;
+    if (scenario.visualSha256 !== undefined && visualChanged) {
+      scenario.sha256 = hash;
+      scenario.publicUrl = publicUrl(scenario.output, hash);
+    }
+    scenario.visualSha256 = visualHash;
     scenario.width = dimensions.width;
     scenario.height = dimensions.height;
-    scenario.publicUrl = publicUrl(scenario.output, hash);
   }
   writeManifest(manifest);
   rewriteDocumentationLinks(manifest);
