@@ -6,24 +6,24 @@ BHTune runs a Modified Relay Feedback Test (MRFT) and computes Aggressive, Moder
 PID settings in your controller's native units. PID write-back is optional and requires explicit
 confirmation plus controller readback verification.
 
-**[Docs](https://bytehound-labs.github.io/bhtune/)** · **[Public Simulator Demo](https://bhtunedemo.bytehound.ca/)** · **[CLI Quickstart](docs/getting-started/cli-quickstart.md)** · **[Web GUI](docs/getting-started/web-gui-quickstart.md)** · **[Safety Guide](docs/guides/safety.md)**
+**[Docs](https://bytehound-labs.github.io/bhtune/)** · **[Public Simulator Demo](https://bhtunedemo.bytehound.ca/)** · **[CLI Quickstart](https://bytehound-labs.github.io/bhtune/getting-started/cli-quickstart?_highlight=cli)** · **[Web GUI](https://bytehound-labs.github.io/bhtune/getting-started/web-gui-quickstart?_highlight=web&_highlight=gui)** · **[Safety Guide](https://bytehound-labs.github.io/bhtune/guides/safety?_highlight=safety)**
 
 [![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)
 
 ## Try it in 60 seconds
 
 - **Public Demo (zero install):** Open [bhtunedemo.bytehound.ca](https://bhtunedemo.bytehound.ca/) — isolated simulator, no gateway or plant access.
-- **CLI simulator:** Run `bhtune simulate` ([CLI quickstart](docs/getting-started/cli-quickstart.md)).
-- **Browser simulator:** Start `bhtune-server` and pick **Simulator** on **New Tune** ([Web GUI quickstart](docs/getting-started/web-gui-quickstart.md)).
+- **CLI simulator:** Run `bhtune simulate` ([CLI quickstart](https://bytehound-labs.github.io/bhtune/getting-started/cli-quickstart?_highlight=cli)).
+- **Browser simulator:** Start `bhtune-server` and pick **Simulator** on **New Tune** ([Web GUI quickstart](https://bytehound-labs.github.io/bhtune/getting-started/web-gui-quickstart?_highlight=web&_highlight=gui)).
 
 ## Highlights
 
-- **Template-driven mapping:** Built-in templates for Yokogawa CentumVP, Honeywell Experion, Schneider Modicon, and Allen-Bradley PlantPAx derive a loop's tags, mode values, PID units, and rounding from one PV tag. Extend via plain TOML ([DCS/PLC templates](docs/dcs-templates.md)).
+- **Template-driven mapping:** Built-in templates for Yokogawa CentumVP, Honeywell Experion, Schneider Modicon, and Allen-Bradley PlantPAx derive a loop's tags, mode values, PID units, and rounding from one PV tag. Extend via plain TOML ([DCS/PLC templates](https://bytehound-labs.github.io/bhtune/dcs-templates?_highlight=dcs&_highlight=plc)).
 - **Plant-free simulator:** Exact FOPDT, SOPDT, and integrating process models to test workflows safely without a gateway.
 - **Cross-platform & COM-free:** Runs on Linux, macOS, and Windows with 100% open-source dependencies. Live OPC DA talks over gRPC to the Windows-side [`opcda-bridge`](https://github.com/bytehound-labs/opcda-bridge) gateway.
 - **Read-only preflight:** `bhtune check` and Web UI **Check readiness** validate inputs, gateway compatibility, and live tag quality before mutating a loop.
 - **Plain SQLite history:** Templates, samples, results, and write/actuation audits live in one unencrypted SQLite file.
-- **Accessible Web UI:** Keyboard-navigable OPC tag tree, focus-managed dialogs, and Catppuccin light/dark themes ([Web UI visual reference](docs/guides/web-ui/overview.md)).
+- **Accessible Web UI:** Keyboard-navigable OPC tag tree, focus-managed dialogs, and Catppuccin light/dark themes ([Web UI visual reference](https://bytehound-labs.github.io/bhtune/guides/web-ui/overview?_highlight=web&_highlight=ui)).
 
 ## Architecture
 
@@ -40,7 +40,7 @@ flowchart LR
   GW -->|COM / OPC DA| DCS[DCS / PLC]
 ```
 
-See [Runtime topology](docs/architecture/topology.md) and the [Crate graph](docs/architecture/crate-graph.md).
+See [Runtime topology](https://bytehound-labs.github.io/bhtune/architecture/topology?_highlight=runtime&_highlight=topology) and the [Crate graph](https://bytehound-labs.github.io/bhtune/architecture/crate-graph?_highlight=crate&_highlight=graph).
 
 ## Safety
 
@@ -48,19 +48,19 @@ See [Runtime topology](docs/architecture/topology.md) and the [Crate graph](docs
 - **Verified write-back:** CLI requires `--write-pid <level> --yes`; Web UI requires an explicit review dialog. Every P/I/D write is read back and verified, with rollback on partial failure.
 - **Best-effort restore & fail-closed recovery:** Every exit path attempts restoration and reports incomplete restores (exit `6`). Interrupted live tunes require complete provenance before `bhtune restore-loop <id> --yes`.
 
-Read the [Safety Guide](docs/guides/safety.md) before tuning live equipment.
+Read the [Safety Guide](https://bytehound-labs.github.io/bhtune/guides/safety?_highlight=safety) before tuning live equipment.
 
 ## Documentation
 
-| Topic                   | Link                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| Full documentation site | [bytehound-labs.github.io/bhtune](https://bytehound-labs.github.io/bhtune/)                             |
-| Installation & services | [Installation guide](docs/getting-started/installation.md)                                              |
-| DCS/PLC templates       | [Templates & TOML format](docs/dcs-templates.md)                                                        |
-| CLI & config schemas    | [CLI reference](docs/reference/cli.md) · [Config reference](docs/reference/config.md)                   |
-| Web UI visual reference | [Web UI overview](docs/guides/web-ui/overview.md)                                                       |
-| Operations & fixes      | [Operator runbook](docs/guides/operator-runbook.md) · [Troubleshooting](docs/guides/troubleshooting.md) |
-| Contributing & security | [Contributing](docs/contributing/development.md) · [Security policy](docs/contributing/security.md)     |
+| Topic                   | Link                                                                                                                                                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full documentation site | [bytehound-labs.github.io/bhtune](https://bytehound-labs.github.io/bhtune/)                                                                                                                                                               |
+| Installation & services | [Installation guide](https://bytehound-labs.github.io/bhtune/getting-started/installation?_highlight=installation)                                                                                                                        |
+| DCS/PLC templates       | [Templates & TOML format](https://bytehound-labs.github.io/bhtune/dcs-templates?_highlight=templates&_highlight=toml)                                                                                                                     |
+| CLI & config schemas    | [CLI reference](https://bytehound-labs.github.io/bhtune/reference/cli?_highlight=cli) · [Config reference](https://bytehound-labs.github.io/bhtune/reference/config?_highlight=config)                                                    |
+| Web UI visual reference | [Web UI overview](https://bytehound-labs.github.io/bhtune/guides/web-ui/overview?_highlight=web&_highlight=ui)                                                                                                                            |
+| Operations & fixes      | [Operator runbook](https://bytehound-labs.github.io/bhtune/guides/operator-runbook?_highlight=operator&_highlight=runbook) · [Troubleshooting](https://bytehound-labs.github.io/bhtune/guides/troubleshooting?_highlight=troubleshooting) |
+| Contributing & security | [Contributing](https://bytehound-labs.github.io/bhtune/contributing/development?_highlight=contributing) · [Security policy](https://bytehound-labs.github.io/bhtune/contributing/security?_highlight=security)                           |
 
 ## License
 
