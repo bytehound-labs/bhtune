@@ -53,10 +53,10 @@
       "documentation": [
         "docs/guides/web-ui/starting-a-tune.md"
       ],
-      "sha256": "de79dc910b605ac951a05d036b5592ae5f273a55273181b16e6e70dcc14a5ca7",
+      "sha256": "a6cceb2e20b796638cd17cd8696bfdafc0dcaa13be2d343d3bcd31a10e8cf7aa",
       "width": 1440,
       "height": 3536,
-      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=de79dc910b60"
+      "publicUrl": "https://bytehound-labs.github.io/bhtune/generated/web-ui/full-tune-opc.png?v=a6cceb2e20b7"
     },
     {
       "id": "full-preflight-report",
