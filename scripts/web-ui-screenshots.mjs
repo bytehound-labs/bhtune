@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -23,6 +24,13 @@ const pagesBaseUrl = "https://bytehound-labs.github.io/bhtune/generated/web-ui";
 const publishedScreenshotUrlPattern =
   /https:\/\/bytehound-labs\.github\.io\/bhtune\/generated\/web-ui\/([a-z0-9-]+\.png)(?:\?v=[0-9a-f]+)?/g;
 const binaryExtensions = /\.(?:png|jpe?g|gif|webp|mp4|webm|mov)$/i;
+const GIF_OUTPUT = "bhtune-tune-demo.gif";
+const GIF_MAX_BYTES = 5 * 1024 * 1024;
+const GIF_EXPECTED_WIDTH = 800;
+const tuneDemoFramesDir = resolve(
+  root,
+  "frontend/test-results/docs-screenshots/tune-demo-frames",
+);
 
 const command = process.argv[2] ?? "capture";
 const shouldUpdateLock = process.argv.includes("--update-lock");
@@ -266,6 +274,197 @@ function pngDimensions(path) {
     width: bytes.readUInt32BE(16),
     height: bytes.readUInt32BE(20),
   };
+}
+
+function gifDimensions(path) {
+  const bytes = readFileSync(path);
+  const header = bytes.subarray(0, 6).toString("ascii");
+  if (bytes.length < 10 || (header !== "GIF87a" && header !== "GIF89a")) {
+    throw new Error(`${path} is not a GIF file`);
+  }
+  return {
+    width: bytes.readUInt16LE(6),
+    height: bytes.readUInt16LE(8),
+  };
+}
+
+function trustedFfmpegExecutable() {
+  const candidates =
+    process.platform === "win32"
+      ? [
+          join(
+            process.env.ProgramW6432 ?? String.raw`C:\Program Files`,
+            "ffmpeg",
+            "bin",
+            "ffmpeg.exe",
+          ),
+          join(
+            process.env.ProgramFiles ?? String.raw`C:\Program Files`,
+            "ffmpeg",
+            "bin",
+            "ffmpeg.exe",
+          ),
+          String.raw`C:\ffmpeg\bin\ffmpeg.exe`,
+        ]
+      : [
+          "/usr/bin/ffmpeg",
+          "/usr/local/bin/ffmpeg",
+          "/opt/homebrew/bin/ffmpeg",
+        ];
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
+function runFfmpeg(args) {
+  const ffmpeg = trustedFfmpegExecutable();
+  if (!ffmpeg) {
+    throw new Error(
+      `ffmpeg is required to encode ${GIF_OUTPUT}: no ffmpeg executable found in a trusted location; install ffmpeg and rerun pnpm docs:screenshots`,
+    );
+  }
+  const result = spawnSync(ffmpeg, args, {
+    encoding: "utf8",
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  if (result.error) {
+    throw new Error(
+      `ffmpeg is required to encode ${GIF_OUTPUT}: ${result.error.message}`,
+    );
+  }
+  if (result.status !== 0) {
+    const stderr = (result.stderr ?? "").trim().split("\n").at(-1) ?? "";
+    const detail = stderr ? `: ${stderr}` : "";
+    throw new Error(
+      `ffmpeg is required to encode ${GIF_OUTPUT} and exited with status ${result.status}${detail}`,
+    );
+  }
+}
+
+function encodeTuneDemoGif() {
+  const planPath = join(tuneDemoFramesDir, "tune-demo-plan.json");
+  const plan = JSON.parse(readFileSync(planPath, "utf8"));
+  const buildDir = join(tuneDemoFramesDir, "build");
+  const palettePath = join(buildDir, "palette.png");
+  const tempGifPath = join(screenshotDir, `${GIF_OUTPUT}.tmp.gif`);
+  const finalGifPath = join(screenshotDir, GIF_OUTPUT);
+  rmSync(tempGifPath, { force: true });
+  try {
+    if (!Array.isArray(plan.frames) || plan.frames.length === 0) {
+      throw new Error("tune demo plan has no frames");
+    }
+    if (
+      typeof plan.clipHeight !== "number" ||
+      !Number.isFinite(plan.clipHeight) ||
+      plan.clipHeight <= 0
+    ) {
+      throw new Error(
+        `tune demo plan has an invalid clipHeight: ${plan.clipHeight}`,
+      );
+    }
+    if (!Number.isInteger(plan.fps) || plan.fps <= 0) {
+      throw new Error(`tune demo plan has an invalid fps: ${plan.fps}`);
+    }
+    if (!Number.isInteger(plan.width) || plan.width <= 0) {
+      throw new Error(`tune demo plan has an invalid width: ${plan.width}`);
+    }
+    const firstFrame = plan.frames[0];
+    const firstDimensions = pngDimensions(
+      resolve(tuneDemoFramesDir, firstFrame.file),
+    );
+    if (plan.clipHeight > firstDimensions.height) {
+      throw new Error(
+        `tune demo plan clipHeight ${plan.clipHeight} exceeds first frame height ${firstDimensions.height}`,
+      );
+    }
+
+    rmSync(buildDir, { recursive: true, force: true });
+    mkdirSync(buildDir, { recursive: true });
+    let frameNumber = 0;
+    for (const frame of plan.frames) {
+      const source = resolve(tuneDemoFramesDir, frame.file);
+      if (!Number.isInteger(frame.repeat) || frame.repeat <= 0) {
+        throw new Error(
+          `tune demo plan frame ${frame.file} has an invalid repeat: ${frame.repeat}`,
+        );
+      }
+      for (let repeat = 0; repeat < frame.repeat; repeat += 1) {
+        const framePath = join(
+          buildDir,
+          `frame-${String(frameNumber).padStart(5, "0")}.png`,
+        );
+        copyFileSync(source, framePath);
+        frameNumber += 1;
+      }
+    }
+
+    const filter =
+      `crop=${firstDimensions.width}:${plan.clipHeight}:0:0,` +
+      `scale=${plan.width}:-1:flags=lanczos`;
+    runFfmpeg([
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-framerate",
+      String(plan.fps),
+      "-i",
+      join(buildDir, "frame-%05d.png"),
+      "-vf",
+      `${filter},palettegen=stats_mode=diff`,
+      palettePath,
+    ]);
+    runFfmpeg([
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-framerate",
+      String(plan.fps),
+      "-i",
+      join(buildDir, "frame-%05d.png"),
+      "-i",
+      palettePath,
+      "-filter_complex",
+      `[0:v]${filter}[frames];[frames][1:v]paletteuse=dither=bayer:bayer_scale=4`,
+      "-loop",
+      "0",
+      tempGifPath,
+    ]);
+    renameSync(tempGifPath, finalGifPath);
+  } catch (error) {
+    rmSync(tempGifPath, { force: true });
+    throw error;
+  } finally {
+    rmSync(buildDir, { recursive: true, force: true });
+  }
+}
+
+function validateGif({ required }, errors) {
+  const path = join(screenshotDir, GIF_OUTPUT);
+  if (!existsSync(path)) {
+    if (required) {
+      errors.push(`missing generated tune demo GIF: ${GIF_OUTPUT}`);
+    }
+    return;
+  }
+  try {
+    const bytes = readFileSync(path);
+    if (bytes.length > GIF_MAX_BYTES) {
+      errors.push(
+        `${GIF_OUTPUT} exceeds maximum size: ${bytes.length} > ${GIF_MAX_BYTES}`,
+      );
+    }
+    const dimensions = gifDimensions(path);
+    if (dimensions.width !== GIF_EXPECTED_WIDTH) {
+      errors.push(
+        `${GIF_OUTPUT} width mismatch: expected ${GIF_EXPECTED_WIDTH} != ${dimensions.width}`,
+      );
+    }
+    if (dimensions.height <= 0) {
+      errors.push(`${GIF_OUTPUT} has an invalid height: ${dimensions.height}`);
+    }
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : String(error));
+  }
 }
 
 function publicUrl(output, hash) {
@@ -769,11 +968,16 @@ function updateManifestLock(manifest) {
   rewriteDocumentationLinks(manifest);
 }
 
-function validate(manifest, requireHashes = true) {
+function validate(
+  manifest,
+  requireHashes = true,
+  requiredGif = command === "capture",
+) {
   const errors = [
     ...rejectTrackedBinaries(),
     ...validateManifest(manifest, { requireHashes }),
   ];
+  validateGif({ required: requiredGif }, errors);
   if (errors.length > 0) {
     for (const error of errors) console.error(`- ${error}`);
     throw new Error(
@@ -789,6 +993,7 @@ try {
     rmSync(screenshotDir, { recursive: true, force: true });
     mkdirSync(screenshotDir, { recursive: true });
     capture("full");
+    encodeTuneDemoGif();
     capture("demo");
     const manifest = readManifest();
     if (shouldUpdateLock) {

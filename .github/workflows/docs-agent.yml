@@ -139,6 +139,9 @@ jobs:
         working-directory: frontend
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Ensure ffmpeg
+        run: command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
       - name: Generate candidate screenshots and lock metadata
         run: pnpm docs:screenshots
 

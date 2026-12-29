@@ -146,7 +146,7 @@ The CI docs agent may edit narrative docs/README and the workflow may update its
 
 ## Documentation system
 
-Generated: CLI/config references, OpenAPI, TS schema, man pages, completions. Authored reference pages such as glossary/API are not generated; the CI docs agent still treats all `docs/reference/**` as read-only. Screenshot PNGs never enter Git; the workflow owns `docs/reference/web-ui-screenshots.json`. See [contributor screenshot policy](CONTRIBUTING.md#web-ui-screenshots).
+Generated: CLI/config references, OpenAPI, TS schema, man pages, completions. Authored reference pages such as glossary/API are not generated; the CI docs agent still treats all `docs/reference/**` as read-only. Screenshot PNGs never enter Git; the workflow owns `docs/reference/web-ui-screenshots.json`. The generated `bhtune-tune-demo.gif` README hero is the unlocked exception: never committed, structurally validated only (no manifest entry or hash), and regenerated on deploy. See [contributor screenshot policy](CONTRIBUTING.md#web-ui-screenshots).
 
 Release snapshots wait for the approved stable release. The [published site](https://bytehound-labs.github.io/bhtune/) and [documentation design](docs/internal/design/docs-site-and-generated-docs.md) describe publication and ownership.
 

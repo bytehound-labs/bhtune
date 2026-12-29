@@ -8,7 +8,7 @@ confirmation plus controller readback verification.
 
 **[Docs](https://bytehound-labs.github.io/bhtune/)** · **[Public Simulator Demo](https://bhtunedemo.bytehound.ca/)** · **[CLI Quickstart](https://bytehound-labs.github.io/bhtune/getting-started/cli-quickstart?_highlight=cli)** · **[Web GUI](https://bytehound-labs.github.io/bhtune/getting-started/web-gui-quickstart?_highlight=web&_highlight=gui)** · **[Safety Guide](https://bytehound-labs.github.io/bhtune/guides/safety?_highlight=safety)**
 
-[![Completed BHTune Full-mode run detail with calculated PID results and a PV/commanded-MV trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)](https://bytehound-labs.github.io/bhtune/generated/web-ui/full-run-complete.png?v=ad2862b87428)
+[![Animated demo of a BHTune tune: pre-filled New Tune form, live PV/commanded-MV trend oscillating, then completed page with calculated PID results and full trend](https://bytehound-labs.github.io/bhtune/generated/web-ui/bhtune-tune-demo.gif)](https://bytehound-labs.github.io/bhtune/generated/web-ui/bhtune-tune-demo.gif)
 
 ## Try it in 60 seconds
 
