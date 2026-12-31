@@ -24,6 +24,17 @@ instability.
 - **Noise-protection holdoff** — a minimum delay between relay switches. It does **not** filter
   PV samples; excessive noise can still trigger false crossings and unreliable PID results.
 
+## Why "modified"?
+
+Classic relay feedback measures the ultimate point — the period and amplitude at which the loop
+is on the verge of oscillation — but tuning rules built only on that point do not by themselves
+guarantee a chosen stability margin for PI or PID control. MRFT addresses this by scaling its
+hysteresis thresholds with a β factor derived from the measured PV extrema, which shifts the
+relay's effective phase so the sustained oscillation occurs at the phase-crossover condition the
+tuning correlations assume. β and the Kp/Ti/Td multipliers are coordinated per process and
+controller type; in BHTune that coordinated choice surfaces as the Aggressive, Moderate, and
+Sluggish response levels below, rather than a margin value you set directly.
+
 ## Live test lifecycle
 
 ```mermaid
